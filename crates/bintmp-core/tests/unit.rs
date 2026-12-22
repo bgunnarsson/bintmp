@@ -449,6 +449,11 @@ fn a_footswitch_takes_what_it_is_given() {
         assert_eq!(after.footswitch(18)[0]["customLabel"], "Mine");
     }
 
+    let unset = json!({ "func": "scene", "sceneSlot": 0, "colorA": 3, "colorB": 20 });
+    let refused =
+        rig.run(move |u| u.assign_footswitch(switch(1), None, &Function::Raw(unset), &look("")));
+    assert!(refused.unwrap_err().to_string().contains("colorB"));
+
     let assign = |switch: Switch, position, function: Function| {
         rig.run(move |u| u.assign_footswitch(switch, position, &function, &look("")))
     };

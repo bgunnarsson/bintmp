@@ -197,6 +197,7 @@ fn a_scene_goes_on_a_footswitch_and_a_setting_is_changed() {
         .find(|s| s["footswitch"] == 5 && s["page"] == 2)
         .unwrap();
     assert_eq!(five["functions"][0]["colorA"], 3);
+    assert_eq!(five["functions"][0]["colorB"], 0);
     assert_eq!(five["functions"][0]["sceneSlot"], 0);
 
     let found = client.json("find_commands", json!({ "query": "tuner display" }));

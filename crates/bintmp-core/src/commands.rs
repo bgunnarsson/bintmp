@@ -132,7 +132,9 @@ const fn guarded(name: &'static str, area: Area, guard: Guard, note: &'static st
     }
 }
 
-const COLOR: &str = "0 off, 1 pink, 3 red, 5 orange, 7 yellow, 9 green, 11 cyan, 13 blue, 15 purple, 17 white, 19 dim, 20 default";
+const COLOR: &str = "0 off, 1 pink, 3 red, 5 orange, 7 yellow, 9 green, 11 cyan, 13 blue, 15 purple, 17 white, 19 dim";
+/// Presets can also have none of their own.
+const PRESET_COLOR: &str = "0 off, 1 pink, 3 red, 5 orange, 7 yellow, 9 green, 11 cyan, 13 blue, 15 purple, 17 white, 19 dim, 20 default";
 const LEVEL: &str = "0 instrument, 1 line";
 const WAY: &str = "0 stereo, 1 mono";
 const POLARITY: &str = "0 normal, 1 reverse";
@@ -191,8 +193,12 @@ pub static COMMANDS: &[Command] = &[
         Area::Preset,
         "The output numbers are in the raw preset, under outputMixerSettings",
     ),
-    command("setPresetFootswitchColorActive", Area::Preset, COLOR),
-    command("setPresetFootswitchColorInactive", Area::Preset, COLOR),
+    command("setPresetFootswitchColorActive", Area::Preset, PRESET_COLOR),
+    command(
+        "setPresetFootswitchColorInactive",
+        Area::Preset,
+        PRESET_COLOR,
+    ),
     command(
         "setExpAutoOffTime",
         Area::Preset,
@@ -455,8 +461,16 @@ pub static COMMANDS: &[Command] = &[
     command("moveSongPreset", Area::Song, POSITION),
     command("swapSongPreset", Area::Song, POSITION),
     command("clearSongPreset", Area::Song, "The preset itself stays"),
-    command("setSongPresetFootswitchColorActive", Area::Song, COLOR),
-    command("setSongPresetFootswitchColorInactive", Area::Song, COLOR),
+    command(
+        "setSongPresetFootswitchColorActive",
+        Area::Song,
+        PRESET_COLOR,
+    ),
+    command(
+        "setSongPresetFootswitchColorInactive",
+        Area::Song,
+        PRESET_COLOR,
+    ),
     guarded("loadNextSong", Area::Nothing, Guard::Leaves, PULSE),
     guarded("loadPrevSong", Area::Nothing, Guard::Leaves, PULSE),
     command("addSetlist", Area::Setlists, "It goes last"),

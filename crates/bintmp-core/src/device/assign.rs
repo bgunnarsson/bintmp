@@ -12,6 +12,10 @@ use crate::{
 /// The most functions the unit runs from one footswitch or pedal.
 const MOST: usize = 5;
 
+/// The last color a function can have. The next one, 20, means "not set" and is for
+/// presets. A unit with it on a function restarted when FS MODE was pressed.
+const LAST_COLOR: u64 = 19;
+
 /// One of the eight footswitches that can be assigned, on either of its two pages.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub struct Switch {
@@ -360,6 +364,11 @@ fn footswitch_json(preset: &Preset, function: &Function, look: &Look) -> Result<
     for (key, value) in look.as_object().into_iter().flatten() {
         if json.get(key).is_none() {
             json[key] = value.clone();
+        }
+    }
+    for key in ["colorA", "colorB"] {
+        if json[key].as_u64().is_none_or(|color| color > LAST_COLOR) {
+            return invalid(format!("{key} has to be a color from 0 to {LAST_COLOR}."));
         }
     }
     Ok(json)

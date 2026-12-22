@@ -232,14 +232,23 @@ struct AssignFootswitch {
     /// The text on its display. Leave out for the unit's own.
     #[serde(default)]
     label: String,
-    #[serde(default)]
+    #[serde(default = "red")]
     color: Color,
     /// The color while it is off.
-    #[serde(default)]
+    #[serde(default = "off")]
     color_off: Color,
     /// On only while it is held down.
     #[serde(default)]
     momentary: bool,
+}
+
+/// Fender's own choice for a new footswitch, and [`off`] too.
+fn red() -> Color {
+    Color::Red
+}
+
+fn off() -> Color {
+    Color::Off
 }
 
 fn first() -> u32 {
@@ -300,7 +309,7 @@ enum LooperAction {
     Reverse,
 }
 
-#[derive(Clone, Copy, Default, Deserialize, schemars::JsonSchema)]
+#[derive(Clone, Copy, Deserialize, schemars::JsonSchema)]
 #[serde(rename_all = "snake_case")]
 enum Color {
     Off = 0,
@@ -314,9 +323,6 @@ enum Color {
     Purple = 15,
     White = 17,
     Dim = 19,
-    /// The one in the unit's settings.
-    #[default]
-    Default = 20,
 }
 
 #[derive(Deserialize, schemars::JsonSchema)]
