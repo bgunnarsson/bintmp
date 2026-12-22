@@ -35,6 +35,11 @@ body:
         - label: Replacing a block
         - label: Changing scene
         - label: Creating a scene, and giving a block its own settings in it
+        - label: Renaming, moving or deleting a scene
+        - label: Assigning footswitches or expression pedals
+        - label: Moving a block, or changing the routing
+        - label: Songs and setlists
+        - label: Settings with `send_command`
         - label: Tempo
         - label: Saving, and saving over a preset
         - label: Clearing a preset

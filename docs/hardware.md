@@ -6,15 +6,18 @@ On one unit with firmware 1.8.87, connected to a Mac with Apple silicon:
 
 | | Works on the unit | Only simulated so far |
 | --- | --- | --- |
-| Presets | status, list, load, read, rename, save, save over, clear, export | import |
-| Blocks | add, remove, change settings | replace |
-| Scenes | | create, load, settings of a block's own in one |
-| Preset | output level | tempo |
+| Presets | status, list, load, read, rename, save, save over, clear, export | import, move |
+| Blocks | add, remove, change settings | replace, move, use a saved one |
+| Scenes | | create, load, rename, move, delete, settings of a block's own in one |
+| Footswitches and pedals | | assign, clear |
+| Preset | output level | tempo, routing |
+| The rest of the unit | | everything `read_unit`, `send_command` and `load_song` do |
 | Controls | | everything `use_control` does |
 
 The simulator behaves the way
 [TMP Companion](https://github.com/pcavadas/tmp-companion) documents firmware
-1.8.58, plus scene creation, whose message was found in the 1.8.87 image. If you
+1.8.58. For what Companion does not cover, it follows the names and types in the
+1.8.87 image. If you
 try something from the right-hand column, please
 [say how it went](https://github.com/bgunnarsson/bintmp/issues/new/choose),
 whether it worked or not.

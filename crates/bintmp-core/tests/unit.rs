@@ -4,13 +4,14 @@ use std::{fs, path::PathBuf, time::Duration};
 
 use bintmp_core::{
     Device, Error,
-    device::Unit,
+    commands::Area,
+    device::{Function, Look, Pedal, Range, Switch, Unit},
     message::{BASE_SCENE, Bank},
     preset::Preset,
     session::Location,
     sim::Simulator,
 };
-use serde_json::json;
+use serde_json::{Map, Value, json};
 
 struct Rig {
     simulator: Simulator,
@@ -262,9 +263,9 @@ fn a_scene_takes_only_edits_that_stay_in_it() {
 fn a_created_scene_takes_its_own_settings_and_is_saved() {
     let rig = Rig::new("create-scene");
     rig.run(|u| u.load(user(2), false)).unwrap();
-    assert!(rig.run(|u| u.create_scene("base")).is_err());
-    rig.run(|u| u.create_scene("Rhythm")).unwrap();
-    let after = rig.run(|u| u.create_scene("Lead")).unwrap();
+    assert!(rig.run(|u| u.create_scene("base", None)).is_err());
+    rig.run(|u| u.create_scene("Rhythm", None)).unwrap();
+    let after = rig.run(|u| u.create_scene("Lead", None)).unwrap();
     assert_eq!(after.scenes(), ["Rhythm", "Lead"]);
 
     rig.run(|u| u.load_scene(1, false)).unwrap();
@@ -286,10 +287,10 @@ fn a_preset_takes_eight_scenes_and_no_more() {
     let rig = Rig::new("eight-scenes");
     rig.run(|u| u.load(user(2), false)).unwrap();
     for n in 1..=8 {
-        rig.run(move |u| u.create_scene(&format!("Scene {n}")))
+        rig.run(move |u| u.create_scene(&format!("Scene {n}"), None))
             .unwrap();
     }
-    assert!(rig.run(|u| u.create_scene("Scene 9")).is_err());
+    assert!(rig.run(|u| u.create_scene("Scene 9", None)).is_err());
 }
 
 #[test]
@@ -344,4 +345,309 @@ fn level_and_tempo_read_back() {
     assert_eq!(rig.run(|u| u.set_level(0.5)).unwrap().after, json!(0.5));
     assert!(rig.run(|u| u.set_level(1.5)).is_err());
     assert_eq!(rig.run(|u| u.set_tempo(92.5)).unwrap().after, json!(92.5));
+}
+
+fn look(label: &str) -> Look {
+    Look {
+        label: label.into(),
+        color: 9,
+        color_off: 0,
+        momentary: false,
+    }
+}
+
+fn switch(number: u32) -> Switch {
+    Switch { number, page: 1 }
+}
+
+fn fields(value: Value) -> Map<String, Value> {
+    value.as_object().unwrap().clone()
+}
+
+/// The names of the scenes a preset's footswitches load, by footswitch address.
+fn scene_switches(preset: &Preset) -> Vec<(u32, String)> {
+    let scenes = preset.scenes();
+    (0..20)
+        .flat_map(|address| {
+            preset
+                .footswitch(address)
+                .into_iter()
+                .map(move |f| (address, f))
+        })
+        .filter(|(_, f)| f["func"] == "scene")
+        .map(|(address, f)| {
+            let slot = f["sceneSlot"].as_u64().unwrap() as usize;
+            (address, scenes[slot].to_owned())
+        })
+        .collect()
+}
+
+#[test]
+fn scenes_are_renamed_copied_moved_and_deleted_with_their_footswitches() {
+    let rig = Rig::new("arrange-scenes");
+    let before = rig.run(|u| u.playing()).unwrap();
+    let assigned = scene_switches(&before);
+    assert!(assigned.iter().any(|(_, name)| name == "Lead"));
+
+    let after = rig.run(|u| u.move_scene(1, 3)).unwrap();
+    assert_eq!(after.scenes(), ["Rhythm", "Ceiling", "Shared", "Lead"]);
+    assert_eq!(scene_switches(&after), assigned);
+
+    let after = rig.run(|u| u.delete_scene(1)).unwrap();
+    assert_eq!(after.scenes(), ["Rhythm", "Shared", "Lead"]);
+    let left: Vec<_> = assigned
+        .into_iter()
+        .filter(|(_, name)| name != "Ceiling")
+        .collect();
+    assert_eq!(scene_switches(&after), left);
+
+    let after = rig.run(|u| u.rename_scene(2, "Solo")).unwrap();
+    assert_eq!(after.scenes(), ["Rhythm", "Shared", "Solo"]);
+    let after = rig.run(|u| u.create_scene("Solo 2", Some(2))).unwrap();
+    assert_eq!(after.scenes(), ["Rhythm", "Shared", "Solo", "Solo 2"]);
+
+    assert!(rig.run(|u| u.rename_scene(BASE_SCENE, "x")).is_err());
+    assert!(rig.run(|u| u.delete_scene(BASE_SCENE)).is_err());
+    assert!(rig.run(|u| u.move_scene(0, 4)).is_err());
+    rig.run(|u| u.load_scene(0, false)).unwrap();
+    assert!(rig.run(|u| u.delete_scene(0)).is_err());
+}
+
+#[test]
+fn a_block_can_follow_the_preset_again_in_a_scene() {
+    let rig = Rig::new("share");
+    rig.run(|u| u.load_scene(0, false)).unwrap();
+    rig.run(|u| u.edit_in_scene("cab1")).unwrap();
+    let after = rig.run(|u| u.share_in_scene("cab1")).unwrap();
+    let cabinet = after.block("cab1").unwrap();
+    assert!(after.scene_entry(&cabinet).unwrap().len() < 2);
+}
+
+#[test]
+fn a_footswitch_takes_what_it_is_given() {
+    let rig = Rig::new("footswitch");
+    let functions = [
+        Function::Scene(1),
+        Function::Bypass(vec!["ACD_Boost".into(), "ACD_TubeScreamer".into()]),
+        Function::Parameter {
+            block: "ACD_TubeScreamer".into(),
+            parameter: "level".into(),
+            on: json!(0.8),
+            off: json!(0.5),
+        },
+        Function::Looper(2),
+        Function::Raw(json!({ "func": "tap" })),
+    ];
+    for (function, position) in functions.into_iter().zip(1..) {
+        let after = rig
+            .run(move |u| {
+                let switch = Switch { number: 8, page: 2 };
+                u.assign_footswitch(switch, Some(position), &function, &look("Mine"))
+            })
+            .unwrap();
+        assert_eq!(after.footswitch(18).len(), position as usize);
+        assert_eq!(after.footswitch(18)[0]["customLabel"], "Mine");
+    }
+
+    let assign = |switch: Switch, position, function: Function| {
+        rig.run(move |u| u.assign_footswitch(switch, position, &function, &look("")))
+    };
+    let full = Switch { number: 8, page: 2 };
+    assert!(assign(full, Some(6), Function::Looper(0)).is_err());
+    assert!(
+        assign(switch(2), None, Function::Looper(0)).is_err(),
+        "it is taken"
+    );
+    assert!(assign(switch(9), None, Function::Looper(0)).is_err());
+    assert!(assign(switch(1), None, Function::Scene(7)).is_err());
+    assert!(
+        assign(
+            switch(1),
+            None,
+            Function::Bypass(vec!["ACD_Missing".into()])
+        )
+        .is_err()
+    );
+    let wrong = Function::Parameter {
+        block: "ACD_TubeScreamer".into(),
+        parameter: "level".into(),
+        on: json!(true),
+        off: json!(0.5),
+    };
+    assert!(assign(switch(1), None, wrong).is_err());
+
+    let after = rig.run(move |u| u.clear_footswitch(full, Some(2))).unwrap();
+    assert_eq!(after.footswitch(18)[1]["func"], "param");
+    let after = rig.run(move |u| u.clear_footswitch(full, None)).unwrap();
+    assert!(after.footswitch(18).is_empty());
+    assert!(rig.run(move |u| u.clear_footswitch(full, None)).is_err());
+}
+
+#[test]
+fn a_pedal_moves_a_setting_and_the_toe_switch_a_block() {
+    let rig = Rig::new("expression");
+    let range = |parameter: &str| Range {
+        parameter: parameter.into(),
+        heel: 0.0,
+        toe: 1.0,
+        rest: 1,
+    };
+    let (level, missing, text) = (range("level"), range("nonsense"), range("freqrange"));
+    let after = rig
+        .run(move |u| u.assign_expression(Pedal::One, "ACD_TubeScreamer", Some(&level)))
+        .unwrap();
+    assert_eq!(after.pedal("exp1")[0]["paramId"], "level");
+    assert_eq!(after.pedal("exp1")[0]["expAutoOn"], 1);
+    let after = rig
+        .run(|u| u.assign_expression(Pedal::ToeSwitch, "ACD_CryBabyQ535", None))
+        .unwrap();
+    assert_eq!(after.pedal("toe")[0]["func"], "on-off");
+
+    let refused =
+        rig.run(move |u| u.assign_expression(Pedal::One, "ACD_TubeScreamer", Some(&missing)));
+    assert!(refused.is_err());
+    let refused = rig.run(move |u| u.assign_expression(Pedal::One, "ACD_CryBabyQ535", Some(&text)));
+    assert!(refused.is_err());
+    assert!(
+        rig.run(|u| u.assign_expression(Pedal::One, "ACD_TubeScreamer", None))
+            .is_err()
+    );
+
+    let after = rig.run(|u| u.clear_expression(Pedal::One, None)).unwrap();
+    assert!(after.pedal("exp1").is_empty());
+}
+
+#[test]
+fn a_block_moves_and_the_routing_changes() {
+    let rig = Rig::new("move-block");
+    let nodes = |p: &Preset| p.blocks().into_iter().map(|b| b.node).collect::<Vec<_>>();
+    let after = rig
+        .run(|u| u.move_block("ACD_Boost", "G1", Some("ACD_JC120")))
+        .unwrap();
+    assert_eq!(
+        nodes(&after)[..3],
+        ["ACD_TubeScreamer", "ACD_Boost", "ACD_JC120"]
+    );
+    let after = rig
+        .run(|u| u.move_block("ACD_TubeScreamer", "G1", None))
+        .unwrap();
+    assert_eq!(nodes(&after).last().unwrap(), "ACD_TubeScreamer");
+    let after = rig.run(|u| u.move_block("ACD_Boost", "G2", None)).unwrap();
+    assert_eq!(after.block("G2/ACD_Boost").unwrap().group, "G2");
+    assert!(
+        rig.run(|u| u.move_block("ACD_JC120", "G1", Some("G2/ACD_Boost")))
+            .is_err()
+    );
+    assert!(
+        rig.run(|u| u.move_block("ACD_JC120", "G1", Some("ACD_JC120")))
+            .is_err()
+    );
+
+    assert!(rig.run(|u| u.set_routing("sideways")).is_err());
+    let (after, lost) = rig.run(|u| u.set_routing("gtrParallel1")).unwrap();
+    assert_eq!(after.template(), Some("gtrParallel1"));
+    assert!(lost.is_empty());
+    let (_, lost) = rig.run(|u| u.set_routing("Instrument Series")).unwrap();
+    assert_eq!(lost, ["G2/ACD_Boost"]);
+}
+
+#[test]
+fn a_preset_moves_between_slots() {
+    let rig = Rig::new("move-preset");
+    assert!(rig.run(|u| u.move_preset(1, "E2E Parallel", 3)).is_err());
+    let names = rig.run(|u| u.move_preset(1, "E2E Rig", 3)).unwrap();
+    assert_eq!(names[..3], ["E2E Pedalboard", "E2E Parallel", "E2E Rig"]);
+    let loaded = rig.run(|u| Ok(u.state()?.loaded)).unwrap();
+    assert_eq!(loaded, Some(user(3)));
+
+    rig.run(|u| u.set_level(0.4)).unwrap();
+    assert!(rig.run(|u| u.move_preset(1, "E2E Pedalboard", 2)).is_err());
+}
+
+#[test]
+fn a_command_says_what_it_changed() {
+    let rig = Rig::new("command");
+    let send = |name: &'static str, values: Value| {
+        rig.run(move |u| u.command(name, &fields(values), None))
+    };
+    let sent = send("micInputGain", json!({ "value": -6 })).unwrap();
+    assert_eq!(
+        sent["changed"],
+        json!([{ "what": "inputSettingsResponse.micInputGain", "before": 0, "after": -6 }])
+    );
+    let read = rig.run(|u| u.read(Area::Inputs, None)).unwrap();
+    assert_eq!(read["inputSettingsResponse"]["micInputGain"], -6);
+
+    let sent = send(
+        "setPresetInputImpedanceMode",
+        json!({ "presetInputImpedanceMode": "1M" }),
+    );
+    assert_eq!(sent.unwrap()["changed"][0]["what"], "inputImpedanceMode");
+
+    for (name, says) in [
+        ("saveCurrentPreset", "save_preset"),
+        ("wifiConnect", "password"),
+        ("nonsense", "find_commands"),
+        ("factoryResetRequest", "erase everything"),
+        ("plus45PhantomPower", "phantom power"),
+    ] {
+        let values = match name {
+            "plus45PhantomPower" => json!({ "value": true }),
+            _ => json!({}),
+        };
+        let refused = send(name, values).unwrap_err().to_string();
+        assert!(refused.contains(says), "{refused}");
+    }
+}
+
+#[test]
+fn songs_and_setlists_are_made_played_and_removed() {
+    let rig = Rig::new("songs");
+    let send = |name: &'static str, values: Value, confirm: Option<&'static str>| {
+        rig.run(move |u| u.command(name, &fields(values), confirm))
+    };
+    send("addSong", json!({ "songName": "Second" }), None).unwrap();
+    send("addSong", json!({ "songName": "First" }), None).unwrap();
+    send("addSetlist", json!({ "setlistName": "Friday" }), None).unwrap();
+    let assigned = send(
+        "assignSongPreset",
+        json!({
+            "songSlot": 1,
+            "songPresetSlot": 1,
+            "userPresetSlot": 2,
+            "footswitchLabel": "Verse",
+            "footswitchColor": 9,
+            "footswitchColorInactive": 0,
+            "presetSceneSlot": 8,
+        }),
+        None,
+    );
+    assert!(!assigned.unwrap()["changed"].as_array().unwrap().is_empty());
+    let added = send(
+        "addSetlistSong",
+        json!({ "setlistSlot": 1, "songSlot": 2 }),
+        None,
+    );
+    assert_eq!(
+        added.unwrap()["changed"][0]["after"],
+        json!({ "songSlot": 2 })
+    );
+
+    assert!(rig.run(|u| u.load_song(1, 2, false)).is_err());
+    let playing = rig.run(|u| u.load_song(1, 1, false)).unwrap();
+    assert_eq!(playing.name(), "E2E Pedalboard");
+
+    let refused = send("removeSong", json!({ "songSlot": 1 }), Some("Second"));
+    assert!(refused.unwrap_err().to_string().contains("First"));
+    send("removeSong", json!({ "songSlot": 1 }), Some("First")).unwrap();
+    let songs = rig.run(|u| u.read(Area::Setlist, Some(1))).unwrap();
+    assert_eq!(songs["setlistSongListResponse"]["record"][0]["songSlot"], 1);
+
+    let failed = send(
+        "renameSong",
+        json!({ "songSlot": 5, "songName": "x" }),
+        None,
+    );
+    assert!(matches!(failed, Err(Error::Refused(m)) if m.contains("songError")));
+    assert!(rig.run(|u| u.read(Area::Song, None)).is_err());
 }

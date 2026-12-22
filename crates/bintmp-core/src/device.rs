@@ -21,6 +21,12 @@ use crate::{
     transport::Transport,
 };
 
+mod arrange;
+mod assign;
+mod general;
+
+pub use assign::{Function, Look, Pedal, Range, Switch};
+
 /// How long an unused connection is kept, before Pro Control may have the unit again.
 const IDLE: Duration = Duration::from_secs(60);
 
@@ -214,18 +220,22 @@ impl Unit {
         self.playing()
     }
 
-    /// Add a scene after the ones the preset has. The unit makes it from what is playing.
-    pub fn create_scene(&mut self, name: &str) -> Result<Preset> {
-        let name = name.trim();
-        if name.is_empty() || name.eq_ignore_ascii_case("base") {
-            return invalid("A scene needs a name of its own, and \"base\" is the preset itself.");
-        }
+    /// Add a scene after the ones the preset has. The unit makes it from what is playing,
+    /// or from the scene in `copy`.
+    pub fn create_scene(&mut self, name: &str, copy: Option<u32>) -> Result<Preset> {
+        let name = scene_name(name)?;
         let before = self.playing()?;
         // The slot after the last scene is the one that means the base scene.
         if before.scenes().len() >= BASE_SCENE as usize {
             return invalid(format!("A preset holds {BASE_SCENE} scenes at most."));
         }
-        let sent = message::create_scene(name);
+        let sent = match copy {
+            Some(scene) if scene as usize >= before.scenes().len() => {
+                return invalid("There is no such scene to copy.");
+            }
+            Some(scene) => message::copy_scene(name, scene),
+            None => message::create_scene(name),
+        };
         let after = self.restructure(&sent, &Event::SceneCreated)?;
 
         let mut scenes = before.scenes();
@@ -306,7 +316,7 @@ impl Unit {
             return Ok(before);
         }
         let session = self.session()?;
-        session.send(&message::enable_scene_edit(&block.group, &block.node))?;
+        session.send(&message::set_scene_edit(&block.group, &block.node, true))?;
         session.wait("the scene edit switch", |event, _| {
             matches!(event, Event::SceneEditSet).then_some(())
         })?;
@@ -664,10 +674,31 @@ impl Unit {
         }
     }
 
+    /// Send an edit and read the preset back. `landed` says whether it is there.
+    fn edit(&mut self, sent: &[u8], landed: impl Fn(&Preset) -> bool) -> Result<Preset> {
+        // Stays set if anything below fails, as in `restructure`.
+        self.spoil("An edit was not confirmed.")?;
+        let session = self.session()?;
+        session.state.preset_error = None;
+        session.send(sent)?;
+        let mut after = self.playing()?;
+        if !landed(&after) && self.session()?.state.preset_error.is_none() {
+            self.session()?.pump(Duration::from_millis(300))?;
+            after = self.playing()?;
+        }
+        if let Some(code) = self.session()?.state.preset_error {
+            return Err(Error::Refused(format!(
+                "error {code}. Load the preset again before saving."
+            )));
+        }
+        let landed = landed(&after);
+        self.landed(landed, after)
+    }
+
     fn landed(&mut self, landed: bool, after: Preset) -> Result<Preset> {
         if !landed {
             return Err(Error::Unproven(
-                "The blocks or scenes are not what this edit should have made them. Look at the preset before trying again, and load it again before saving.".into(),
+                "The preset is not what this edit should have made it. Look at the preset before trying again, and load it again before saving.".into(),
             ));
         }
         self.spoiled = None;
@@ -756,6 +787,14 @@ impl Unit {
         write_new(&path, &preset.to_file())?;
         Ok(path)
     }
+}
+
+fn scene_name(name: &str) -> Result<&str> {
+    let name = name.trim();
+    if name.is_empty() || name.eq_ignore_ascii_case("base") {
+        return invalid("A scene needs a name of its own, and \"base\" is the preset itself.");
+    }
+    Ok(name)
 }
 
 pub fn is_empty(name: &str) -> bool {

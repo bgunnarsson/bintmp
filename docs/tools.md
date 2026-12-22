@@ -1,11 +1,12 @@
 # Tools
 
-The 22 tools bintmp serves, as an MCP client sees them. You do not call these
+The 37 tools bintmp serves, as an MCP client sees them. You do not call these
 yourself: you say what you want, and the client picks. This is for knowing what
 it can do, and for reading what it did.
 
 "Unsaved" means the change is heard at once and is gone when another preset is
-loaded, unless `save_preset` stores it.
+loaded, unless `save_preset` stores it. Outside presets, everything is stored at
+once.
 
 ## Looking
 
@@ -13,7 +14,7 @@ loaded, unless `save_preset` stores it.
 | --- | --- | --- |
 | `status` | Whether the unit is connected, its firmware, the preset playing, and whether it has unsaved edits | |
 | `list_presets` | The presets in a bank, with their slots, and the first empty slot | `bank` (`user` or `factory`), `query` |
-| `get_preset` | A preset's blocks in signal order, every setting, its scenes, level, tempo and processing | `slot`, or none for the one playing; `raw` for the unit's own JSON |
+| `get_preset` | A preset's blocks in signal order, every setting, its scenes, footswitches, expression, level, tempo and processing | `slot`, or none for the one playing; `raw` for the unit's own JSON |
 | `list_models` | Amps, cabinets, pedals and effects, by name, the gear they are modelled on, category or type | `query` |
 | `list_backups` | The backups bintmp has kept, newest first | |
 
@@ -30,19 +31,40 @@ All of these are unsaved.
 | `add_block` | Add a block with its default settings | `model`, `group`, `before` |
 | `replace_block` | Swap a block for another model. Footswitches and scenes that used the old one may lose track of it | `block`, `model` |
 | `remove_block` | Take a block out | `block` |
+| `move_block` | Move a block along its signal path, or to another one | `block`, `group`, `before` |
+| `use_saved_block` | Swap a block for one saved on the unit, settings and all | `block`, `model`, `index` |
+| `set_routing` | Run the signal paths in series, in parallel or split. Says which blocks did not survive | `routing` |
 | `set_preset_level` | Set the preset's output level | `level`, 0 to 1 |
 | `set_tempo` | Set the tempo that delays and modulation follow | `bpm`, 20 to 300 |
 | `rename_preset` | Rename the preset | `name` |
 
-Blocks are added, replaced and removed in the base scene only.
+Blocks are added, replaced, moved and removed in the base scene only, and so is
+the routing.
+
+## Footswitches and pedals
+
+These are part of the preset too, and unsaved.
+
+| Tool | What it does | Takes |
+| --- | --- | --- |
+| `assign_footswitch` | Put a scene, blocks, a setting, the looper, MIDI or an amp control on a footswitch | `footswitch` (1 to 8), `page`, `position`, `function`, `label`, `color`, `color_off`, `momentary` |
+| `clear_footswitch` | Take one function off a footswitch, or all of them | `footswitch`, `page`, `position` |
+| `assign_expression` | Let a pedal move a setting, or the toe switch turn a block on and off | `pedal`, `block`, `parameter`, `heel`, `toe`, `off_at` |
+| `clear_expression` | Take one thing off a pedal, or everything | `pedal`, `position` |
+
+A footswitch or pedal does five things at most. One that does something already
+is only changed when `position` says which of them to replace.
 
 ## Scenes
 
 | Tool | What it does | Takes |
 | --- | --- | --- |
 | `load_scene` | Change scene, or go back to the base scene | `scene` (a name, a number from 1, or `base`), `discard_edits` |
-| `create_scene` | Add a scene made from how the preset sounds now. Unsaved, and not put on a footswitch | `name` |
-| `edit_block_in_scene` | Give a block settings of its own in the current scene. Unsaved | `block` |
+| `create_scene` | Add a scene made from how the preset sounds now, or from another scene. Unsaved | `name`, `copy` |
+| `rename_scene` | Rename a scene. Unsaved | `scene`, `name` |
+| `move_scene` | Change the order of the scenes. Footswitches stay on the scenes they were on. Unsaved | `scene`, `to` |
+| `delete_scene` | Delete a scene, and take it off its footswitches. Unsaved | `scene` |
+| `edit_block_in_scene` | Give a block settings of its own in the current scene, or take them away. Unsaved | `block`, `own` |
 
 A block without settings of its own shares them with every scene, so bintmp
 refuses to change one from inside a scene until `edit_block_in_scene` is on.
@@ -56,6 +78,8 @@ refuses to change one from inside a scene until `edit_block_in_scene` is on.
 | `clear_preset` | Empty a user slot, and keep a backup | `slot`, `name` |
 | `export_preset` | Write a stored preset to a new `.preset` file. Never overwrites one | `slot`, `path` |
 | `import_preset` | Store a `.preset` file in the first empty user slot | `path` |
+| `move_preset` | Move a preset to another user slot. Those between shift by one | `slot`, `name`, `to` |
+| `load_song` | Load a preset from a song, which makes the song the current one | `song`, `position`, `discard_edits` |
 
 `replaces` and `name` are the name of the preset in the slot. When it is not
 what the slot holds, nothing is written. The preset that is loaded cannot be
@@ -65,6 +89,9 @@ cleared.
 
 | Tool | What it does | Takes |
 | --- | --- | --- |
+| `read_unit` | Read the settings, mixer, songs, setlists, saved blocks, impulse responses, SD card or versions | `area`, `slot` |
+| `find_commands` | Find the commands that have no tool of their own | `query` |
+| `send_command` | Send one of them, and say what it changed | `command`, `fields`, `confirm` |
 | `use_control` | Press a footswitch, open the tuner, tap the tempo, run the looper, or move the master volume or an expression pedal, over MIDI. The unit does not confirm it | `control`, `value` (0 to 127) |
 | `release` | Let go of the unit so that Pro Control can use it | |
 
@@ -73,3 +100,19 @@ cleared.
 `previous_song`, `looper_record_overdub`, `looper_play_stop`,
 `looper_one_shot`, `looper_undo`, `looper_half_speed` and `looper_reverse`. It
 does not work with `--simulate`.
+
+`send_command` covers the global settings, the mixer and global EQ, the tuner
+and looper, songs, setlists, favorites, saved blocks, FX loops, amp control,
+MIDI and backups to the SD card. It reads that part of the unit before and after, and
+answers with the difference. A command that removes, restores or resets
+something is refused until `confirm` holds the name or the words it asks for.
+
+## What it leaves out
+
+| | Why |
+| --- | --- |
+| Adding an impulse response | How the unit wants the file packed is not known. bintmp can list, move and remove them. |
+| Joining a Wi-Fi network | The password would end up in the conversation. |
+| Updating the firmware | Fender's updater does it, and a failed one can leave the unit unusable. |
+| A full backup over USB | Back up to the SD card with `sdBackupRequest`, or use Pro Control. |
+| Fender's factory tests | They are for testing hardware. |

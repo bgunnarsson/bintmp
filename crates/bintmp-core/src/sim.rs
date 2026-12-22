@@ -5,6 +5,8 @@
 //! load it thinks is redundant, and goes down for good on an insert the real one would
 //! crash on. It is only as right as those notes.
 
+mod general;
+
 use std::{
     collections::VecDeque,
     sync::{Arc, Mutex},
@@ -17,6 +19,7 @@ use crate::{
     Error, Result, catalog,
     message::{BASE_SCENE, CONNECTION, PRESET, SETTINGS, message},
     preset::{Landing, Preset},
+    protocol,
     transport::Transport,
     wire::{Fields, Message, Reassembler, Report, deflate, frame, inflate, xor_preset},
 };
@@ -44,7 +47,7 @@ struct Unit {
     working: Value,
     loaded: (u64, u64),
     dirty: bool,
-    scenes_discard: bool,
+    general: general::General,
     crashed: bool,
 }
 
@@ -61,7 +64,7 @@ impl Default for Simulator {
             user,
             loaded: (1, 1),
             dirty: false,
-            scenes_discard: false,
+            general: general::General::default(),
             crashed: false,
         })))
     }
@@ -80,7 +83,7 @@ impl Simulator {
 
     /// Set the unit to throw unsaved edits away when the scene changes.
     pub fn discard_edits_on_scene_change(&self) {
-        self.unit().scenes_discard = true;
+        self.unit().general.set("sceneChangeBehavior", &json!(1));
     }
 
     pub fn crashed(&self) -> bool {
@@ -182,21 +185,23 @@ impl Connection {
 impl Unit {
     /// `None` for what it does not answer.
     fn handle(&mut self, body: &[u8]) -> Option<Vec<Vec<u8>>> {
+        self.known(body).or_else(|| {
+            let (name, value) = protocol::decode(body)?;
+            if name == "setPresetInputImpedanceMode" {
+                self.working["inputImpedanceMode"] = value["presetInputImpedanceMode"].clone();
+                return Some(self.edited());
+            }
+            self.general.handle(name, &value)
+        })
+    }
+
+    fn known(&mut self, body: &[u8]) -> Option<Vec<Vec<u8>>> {
         let top = Fields::parse(body)?;
         if let Some(settings) = top.message(SETTINGS) {
             if settings.message(1).is_some() {
                 let newest = catalog::firmware().last()?;
                 let version = Message::new().string(1, newest);
                 return Some(vec![message(SETTINGS, 2, version)]);
-            }
-            if settings.message(47).is_some() {
-                let fields = Message::new().uint(1, 0);
-                let fields = if self.scenes_discard {
-                    fields.message(12, Message::new().uint(1, 1))
-                } else {
-                    fields
-                };
-                return Some(vec![message(SETTINGS, 48, fields)]);
             }
             let tempo = settings.message(12)?;
             self.working["bpm"] = json!(tempo.float(1)?);
@@ -241,7 +246,8 @@ impl Unit {
                     .string(3, &json);
                 Some(vec![message(PRESET, 9, fields)])
             }
-            10 => self.load((f.uint(1), f.uint(6))),
+            // A song plays a user preset.
+            10 => self.load((if f.uint(1) == 5 { 1 } else { f.uint(1) }, f.uint(6))),
             12 => {
                 let value = f
                     .float(5)
@@ -268,6 +274,15 @@ impl Unit {
                 *self.user.get_mut(slot(1)?)? = None;
                 Some(Vec::new())
             }
+            16 => {
+                let (from, to) = (slot(1)?, slot(2)?);
+                let moved = self.user.remove(from);
+                self.user.insert(to, moved);
+                if self.loaded == (1, f.uint(1)) {
+                    self.loaded.1 = f.uint(2);
+                }
+                Some(Vec::new())
+            }
             34 => self.insert(&f.string(1)?, f.string(2), &f.string(3)?),
             35 => {
                 let nodes = self.nodes(&f.string(1)?)?;
@@ -277,11 +292,63 @@ impl Unit {
                 replies.extend(self.edited());
                 Some(replies)
             }
+            37 => {
+                let (group, node) = (f.string(1)?, f.string(3)?);
+                let nodes = self.nodes(&group)?;
+                let at = nodes.iter().position(|n| n["nodeId"] == *node)?;
+                let mut moved = nodes.remove(at);
+                let to = self.nodes(&f.string(2)?)?;
+                let before = f.string(4);
+                let at = before.and_then(|b| to.iter().position(|n| n["nodeId"] == *b));
+                if to.iter().any(|n| n["nodeId"] == *node) {
+                    moved["nodeId"] = json!(format!("{node}_moved"));
+                }
+                to.insert(at.unwrap_or(to.len()), moved);
+                Some(self.edited())
+            }
             39 => self.replace(&f.string(1)?, &f.string(2)?, &f.string(3)?),
+            43 => {
+                let template = f.string(1)?;
+                if template.ends_with("Series") {
+                    let groups = self.working["audioGraph"]["guitarNodes"].as_object_mut()?;
+                    for (_, nodes) in groups.iter_mut().filter(|(group, _)| *group != "G1") {
+                        *nodes = json!([]);
+                    }
+                }
+                self.working["audioGraph"]["template"] = json!(template);
+                Some(self.edited())
+            }
+            54 => {
+                // What it cannot read, it swaps for a function of its own.
+                let function = serde_json::from_str(&f.string(3)?)
+                    .unwrap_or_else(|_| json!({ "func": "mode" }));
+                let row = self.working["ftsw"].get_mut(f.uint(1) as usize)?;
+                let row = functions(row)?;
+                match row.get_mut(f.uint(2) as usize) {
+                    Some(old) => *old = function,
+                    None => row.push(function),
+                }
+                Some(self.edited())
+            }
+            55 => {
+                let row = self.working["ftsw"].get_mut(f.uint(1) as usize)?;
+                remove(functions(row)?, f.uint(2))?;
+                Some(self.edited())
+            }
+            56 => {
+                let function = serde_json::from_str(&f.string(2)?).ok()?;
+                functions(self.pedal(f.uint(1))?)?.push(function);
+                Some(self.edited())
+            }
+            57 => {
+                remove(functions(self.pedal(f.uint(1))?)?, f.uint(2))?;
+                Some(self.edited())
+            }
             76 => {
                 self.working["audioGraph"]["presetLevel"] = json!(f.float(1)?);
                 Some(self.edited())
             }
+            100 => self.replace(&f.string(1)?, &f.string(2)?, &f.string(3)?),
             101 => self.scene(f.uint(1)),
             103 => {
                 let name = f.string(1)?;
@@ -308,8 +375,19 @@ impl Unit {
                 replies.extend(self.edited());
                 Some(replies)
             }
+            105 => {
+                remove(self.working["scenes"].as_array_mut()?, f.uint(1))?;
+                Some(self.edited())
+            }
             107 => {
                 let (node, group) = (f.string(1)?, f.string(2)?);
+                if f.uint(3) == 0 {
+                    let scene = self.working["lastLoadedScene"].as_u64()? as usize;
+                    let entry = &mut self.working["scenes"][scene]["guitarNodes"][&group][&node];
+                    let own = entry["dspUnitParameters"].as_object_mut()?;
+                    own.retain(|parameter, _| parameter == "bypass");
+                    return Some(self.edited());
+                }
                 let block = Preset::new(self.working.clone())
                     .block(&format!("{group}/{node}"))
                     .ok()?;
@@ -320,11 +398,33 @@ impl Unit {
                 replies.extend(self.edited());
                 Some(replies)
             }
+            109 => {
+                let scene = self.working["scenes"].get_mut(f.uint(1) as usize)?;
+                scene["sceneName"] = f.string(2)?.into();
+                Some(self.edited())
+            }
             117 => {
                 let file = inflate(f.bytes(1)?)?;
                 let preset = serde_json::from_slice(&xor_preset(&file)).ok()?;
                 *self.user.iter_mut().find(|p| p.is_none())? = Some(preset);
                 Some(Vec::new())
+            }
+            128 => {
+                let scenes = self.working["scenes"].as_array_mut()?;
+                let moved = remove(scenes, f.uint(1))?;
+                scenes.insert(f.uint(2) as usize, moved);
+                Some(self.edited())
+            }
+            131 => {
+                let scenes = self.working["scenes"].as_array_mut()?;
+                let mut copy = scenes.get(f.uint(2) as usize)?.clone();
+                let slot = scenes.len() as u64;
+                copy["sceneName"] = f.string(1)?.into();
+                scenes.push(copy);
+                let created = Message::new().uint(1, slot).string(2, &f.string(1)?);
+                let mut replies = vec![message(PRESET, 104, created)];
+                replies.extend(self.edited());
+                Some(replies)
             }
             _ => None,
         }
@@ -367,7 +467,7 @@ impl Unit {
     }
 
     fn scene(&mut self, scene: u64) -> Option<Vec<Vec<u8>>> {
-        if self.scenes_discard && self.loaded.0 == 1 {
+        if self.general.setting("sceneChangeBehavior") == 1 && self.loaded.0 == 1 {
             self.working = self.user[self.loaded.1 as usize - 1].clone()?;
         }
         if scene != u64::from(BASE_SCENE)
@@ -449,6 +549,11 @@ impl Unit {
             .as_array_mut()
     }
 
+    fn pedal(&mut self, pedal: u64) -> Option<&mut Value> {
+        let name = ["exp1", "exp2", "midiExp1", "midiExp2", "toe"].get(pedal as usize)?;
+        self.working["exp"].get_mut(name)
+    }
+
     /// The preset with the current scene laid over it.
     fn playing(&self) -> Vec<u8> {
         let mut playing = self.working.clone();
@@ -483,6 +588,20 @@ impl Unit {
         let (tab, slot) = self.loaded;
         message(PRESET, 11, Message::new().uint(1, tab).uint(6, slot))
     }
+}
+
+/// The functions of a footswitch or pedal, which can hold nothing or an empty one.
+fn functions(row: &mut Value) -> Option<&mut Vec<Value>> {
+    if row.is_null() {
+        *row = json!([]);
+    }
+    let functions = row.as_array_mut()?;
+    functions.retain(|f| f.get("func").is_some());
+    Some(functions)
+}
+
+fn remove(list: &mut Vec<Value>, index: u64) -> Option<Value> {
+    ((index as usize) < list.len()).then(|| list.remove(index as usize))
 }
 
 fn name(preset: &Value) -> String {

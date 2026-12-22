@@ -4,10 +4,12 @@ use std::{fs, path::PathBuf, sync::Arc};
 
 use bintmp_core::{
     Device, Error, catalog,
-    device::{Unit, is_empty},
+    commands::{self, Area, Guard},
+    device::{Function, Look, Pedal, Range, Switch, Unit, is_empty},
     message::{BASE_SCENE, Bank},
     midi,
     preset::Preset,
+    protocol,
     session::Location,
 };
 use rmcp::{
@@ -17,14 +19,15 @@ use rmcp::{
     schemars, tool, tool_handler, tool_router,
 };
 use serde::{Deserialize, Serialize};
-use serde_json::{Value, json};
+use serde_json::{Map, Value, json};
 
 const INSTRUCTIONS: &str = "Controls a Fender Tone Master Pro over USB. \
 Edits are live: they are heard at once and stay unsaved until save_preset. \
 Call get_preset before editing, to learn the block addresses and what their settings are now. \
 Work in small steps and say what changed, so the user can listen. \
 Raise levels gently, because the unit may be driving loud speakers. \
-Ask the user before save_preset, clear_preset or import_preset, and before discarding unsaved edits, unless they just asked for exactly that. \
+Songs, setlists, the order of presets and the unit's settings are the exception: those are stored at once. \
+Ask the user before save_preset, clear_preset, import_preset or move_preset, before send_command removes or restores anything, and before discarding unsaved edits, unless they just asked for exactly that. \
 Fender's Pro Control cannot use the unit at the same time. This lets go of it after a minute without a call, or at once with release.";
 
 const SIMULATED: &str =
@@ -103,6 +106,42 @@ struct LoadScene {
 struct CreateScene {
     /// What to call the scene, like "Lead".
     name: String,
+    /// A scene to copy, by name or number. Leave out to start from how the preset sounds now.
+    copy: Option<String>,
+}
+
+#[derive(Deserialize, schemars::JsonSchema)]
+struct RenameScene {
+    /// The scene's name, or its number from 1.
+    scene: String,
+    name: String,
+}
+
+#[derive(Deserialize, schemars::JsonSchema)]
+struct SceneName {
+    /// The scene's name, or its number from 1.
+    scene: String,
+}
+
+#[derive(Deserialize, schemars::JsonSchema)]
+struct MoveScene {
+    /// The scene's name, or its number from 1.
+    scene: String,
+    /// The number it should have, from 1.
+    to: u32,
+}
+
+#[derive(Deserialize, schemars::JsonSchema)]
+struct EditInScene {
+    /// The block's address from get_preset, like "G1/ACD_TubeScreamer".
+    block: String,
+    /// False to drop the settings it has of its own in this scene, and follow the preset again.
+    #[serde(default = "yes")]
+    own: bool,
+}
+
+fn yes() -> bool {
+    true
 }
 
 #[derive(Deserialize, schemars::JsonSchema)]
@@ -150,6 +189,319 @@ struct ReplaceBlock {
     block: String,
     /// The new model's id from list_models.
     model: String,
+}
+
+#[derive(Deserialize, schemars::JsonSchema)]
+struct MoveBlock {
+    /// The address of the block to move, from get_preset.
+    block: String,
+    /// The signal path to put it in, like "G1".
+    group: String,
+    /// The address of the block to put it in front of. Leave out to put it last in the group.
+    before: Option<String>,
+}
+
+#[derive(Deserialize, schemars::JsonSchema)]
+struct SetRouting {
+    /// gtrSeries, gtrParallel1, gtrParallel2 or gtrSplit for the instrument input, micSeries, micParallel1 or micSplit for the mic/line input, and gtrMicSeries, gtrMicParallel, gtrMicMix, gtrMicMix2 or gtrMicMix3 for both.
+    routing: String,
+}
+
+#[derive(Deserialize, schemars::JsonSchema)]
+struct UseSavedBlock {
+    /// The address of the block to replace, from get_preset.
+    block: String,
+    /// The model the block was saved under, from the block_presets area of read_unit.
+    model: String,
+    /// Its place in that model's list there, counted from 0.
+    index: u32,
+}
+
+#[derive(Deserialize, schemars::JsonSchema)]
+struct AssignFootswitch {
+    /// From 1 to 8, as use_control numbers them.
+    #[schemars(range(min = 1, max = 8))]
+    footswitch: u32,
+    /// 1, or 2 for the second page of effects.
+    #[serde(default = "first")]
+    #[schemars(range(min = 1, max = 2))]
+    page: u32,
+    /// Which of its functions to replace, from 1. One more than it has adds another. Leave out for a footswitch that is free.
+    position: Option<u32>,
+    function: FootswitchFunction,
+    /// The text on its display. Leave out for the unit's own.
+    #[serde(default)]
+    label: String,
+    #[serde(default)]
+    color: Color,
+    /// The color while it is off.
+    #[serde(default)]
+    color_off: Color,
+    /// On only while it is held down.
+    #[serde(default)]
+    momentary: bool,
+}
+
+fn first() -> u32 {
+    1
+}
+
+#[derive(Deserialize, schemars::JsonSchema)]
+#[serde(tag = "does", rename_all = "snake_case")]
+enum FootswitchFunction {
+    /// Load a scene.
+    Scene {
+        /// The scene's name, its number from 1, or "base".
+        scene: String,
+    },
+    /// Turn blocks on and off together.
+    Bypass {
+        /// Their addresses from get_preset.
+        blocks: Vec<String>,
+    },
+    /// Change a setting between two values.
+    Parameter {
+        block: String,
+        parameter: String,
+        on: ParameterValue,
+        off: ParameterValue,
+    },
+    Looper {
+        action: LooperAction,
+    },
+    /// Send a MIDI control change to other gear.
+    MidiControl {
+        channel: u32,
+        controller: u32,
+        on: u32,
+        off: u32,
+    },
+    /// Switch the amp control jack: 1 is the tip and 2 the ring.
+    AmpControl {
+        output: u32,
+    },
+    /// The unit's own JSON for a function, as get_preset shows it under footswitches.
+    Raw {
+        json: Map<String, Value>,
+    },
+}
+
+/// In the unit's own order.
+#[derive(Clone, Copy, Deserialize, schemars::JsonSchema)]
+#[serde(rename_all = "snake_case")]
+enum LooperAction {
+    /// Runs the looper from one footswitch.
+    Single,
+    PlayStop,
+    RecordOverdub,
+    OneShot,
+    Undo,
+    HalfSpeed,
+    Reverse,
+}
+
+#[derive(Clone, Copy, Default, Deserialize, schemars::JsonSchema)]
+#[serde(rename_all = "snake_case")]
+enum Color {
+    Off = 0,
+    Pink = 1,
+    Red = 3,
+    Orange = 5,
+    Yellow = 7,
+    Green = 9,
+    Cyan = 11,
+    Blue = 13,
+    Purple = 15,
+    White = 17,
+    Dim = 19,
+    /// The one in the unit's settings.
+    #[default]
+    Default = 20,
+}
+
+#[derive(Deserialize, schemars::JsonSchema)]
+struct ClearFootswitch {
+    /// From 1 to 8.
+    #[schemars(range(min = 1, max = 8))]
+    footswitch: u32,
+    #[serde(default = "first")]
+    #[schemars(range(min = 1, max = 2))]
+    page: u32,
+    /// Which of its functions to take off, from 1. Leave out for all of them.
+    position: Option<u32>,
+}
+
+#[derive(Clone, Copy, Deserialize, schemars::JsonSchema)]
+#[serde(rename_all = "snake_case")]
+enum ExpressionPedal {
+    #[serde(rename = "expression_1")]
+    One,
+    #[serde(rename = "expression_2")]
+    Two,
+    /// Moved by MIDI only.
+    #[serde(rename = "midi_expression_1")]
+    MidiOne,
+    #[serde(rename = "midi_expression_2")]
+    MidiTwo,
+    ToeSwitch,
+}
+
+impl From<ExpressionPedal> for Pedal {
+    fn from(pedal: ExpressionPedal) -> Self {
+        match pedal {
+            ExpressionPedal::One => Pedal::One,
+            ExpressionPedal::Two => Pedal::Two,
+            ExpressionPedal::MidiOne => Pedal::MidiOne,
+            ExpressionPedal::MidiTwo => Pedal::MidiTwo,
+            ExpressionPedal::ToeSwitch => Pedal::ToeSwitch,
+        }
+    }
+}
+
+#[derive(Deserialize, schemars::JsonSchema)]
+struct AssignExpression {
+    pedal: ExpressionPedal,
+    /// The block's address from get_preset. The toe switch turns it on and off, and takes nothing more.
+    block: String,
+    /// The setting that a pedal moves.
+    parameter: Option<String>,
+    /// The setting's value with the heel down.
+    heel: Option<f64>,
+    /// The setting's value with the toe down.
+    toe: Option<f64>,
+    /// Turn the block off when the pedal rests at this end, as for a wah.
+    #[serde(default)]
+    off_at: Rest,
+}
+
+#[derive(Clone, Copy, Default, Deserialize, schemars::JsonSchema)]
+#[serde(rename_all = "snake_case")]
+enum Rest {
+    #[default]
+    Never,
+    Heel,
+    Toe,
+}
+
+#[derive(Deserialize, schemars::JsonSchema)]
+struct ClearExpression {
+    pedal: ExpressionPedal,
+    /// Which of the things it moves to let go of, from 1. Leave out for all of them.
+    position: Option<u32>,
+}
+
+#[derive(Deserialize, schemars::JsonSchema)]
+struct MovePreset {
+    /// The user slot it is in.
+    slot: u32,
+    /// The name of the preset in it.
+    name: String,
+    /// The user slot to put it in.
+    to: u32,
+}
+
+#[derive(Deserialize, schemars::JsonSchema)]
+struct LoadSong {
+    /// The song's place in the songs area of read_unit, from 1.
+    song: u32,
+    /// Which of the song's presets, from 1.
+    #[serde(default = "first")]
+    position: u32,
+    /// Throw away unsaved edits to the preset playing now.
+    #[serde(default)]
+    discard_edits: bool,
+}
+
+#[derive(Deserialize, schemars::JsonSchema)]
+struct ReadUnit {
+    area: UnitArea,
+    /// Which song or setlist, from 1. Only for the song and setlist areas.
+    slot: Option<u32>,
+}
+
+#[derive(Clone, Copy, Deserialize, schemars::JsonSchema)]
+#[serde(rename_all = "snake_case")]
+enum UnitArea {
+    /// Display, tuner display, save prompt and the like.
+    Preferences,
+    /// Layouts, LEDs, tap tempo, colors, and what a scene change does to unsaved edits.
+    Footswitches,
+    Inputs,
+    Outputs,
+    /// Pedals, toe switch and the amp control jack.
+    Expression,
+    Usb,
+    Midi,
+    Wifi,
+    Bluetooth,
+    /// Every channel, the global EQ and the master level.
+    Mixer,
+    /// The note it hears.
+    Tuner,
+    Looper,
+    /// The list of songs.
+    Songs,
+    /// The presets of one song.
+    Song,
+    /// The list of setlists.
+    Setlists,
+    /// The songs of one setlist.
+    Setlist,
+    Favorites,
+    /// Blocks saved with their settings.
+    BlockPresets,
+    /// Impulse responses.
+    UserIrs,
+    /// Whether there is a card, and the backups on it.
+    SdCard,
+    /// Versions, temperature and uptime.
+    System,
+}
+
+impl From<UnitArea> for Area {
+    fn from(area: UnitArea) -> Self {
+        match area {
+            UnitArea::Preferences => Area::Preferences,
+            UnitArea::Footswitches => Area::Footswitches,
+            UnitArea::Inputs => Area::Inputs,
+            UnitArea::Outputs => Area::Outputs,
+            UnitArea::Expression => Area::Expression,
+            UnitArea::Usb => Area::Usb,
+            UnitArea::Midi => Area::Midi,
+            UnitArea::Wifi => Area::Wifi,
+            UnitArea::Bluetooth => Area::Bluetooth,
+            UnitArea::Mixer => Area::Mixer,
+            UnitArea::Tuner => Area::Tuner,
+            UnitArea::Looper => Area::Looper,
+            UnitArea::Songs => Area::Songs,
+            UnitArea::Song => Area::Song,
+            UnitArea::Setlists => Area::Setlists,
+            UnitArea::Setlist => Area::Setlist,
+            UnitArea::Favorites => Area::Favorites,
+            UnitArea::BlockPresets => Area::BlockPresets,
+            UnitArea::UserIrs => Area::UserIrs,
+            UnitArea::SdCard => Area::SdCard,
+            UnitArea::System => Area::System,
+        }
+    }
+}
+
+#[derive(Deserialize, schemars::JsonSchema)]
+struct FindCommands {
+    /// Words to look for in the name, the area and the notes, like "tuner" or "song color". Leave out for all of them.
+    #[serde(default)]
+    query: String,
+}
+
+#[derive(Deserialize, schemars::JsonSchema)]
+struct SendCommand {
+    /// The command's name from find_commands.
+    command: String,
+    /// Every field find_commands lists for it, by name.
+    #[serde(default)]
+    fields: Map<String, Value>,
+    /// Only for a command that takes something away: the name or words it asks for, once the user has agreed.
+    confirm: Option<String>,
 }
 
 #[derive(Deserialize, schemars::JsonSchema)]
@@ -442,7 +794,7 @@ impl Server {
     }
 
     #[tool(
-        description = "Add a scene to the preset playing now, made from how it sounds. Not saved. Then load it, and use edit_block_in_scene to give blocks settings of their own there. It is not put on a footswitch.",
+        description = "Add a scene to the preset playing now, made from how it sounds. Not saved. Then load it, and use edit_block_in_scene to give blocks settings of their own there. Put it on a footswitch with assign_footswitch.",
         annotations(
             title = "Create a scene",
             read_only_hint = false,
@@ -451,14 +803,76 @@ impl Server {
     )]
     async fn create_scene(
         &self,
-        Parameters(CreateScene { name }): Parameters<CreateScene>,
+        Parameters(CreateScene { name, copy }): Parameters<CreateScene>,
     ) -> Reply {
-        self.run(move |unit| unit.create_scene(&name).map(|p| describe(&p)))
-            .await
+        self.run(move |unit| {
+            let copy = match copy {
+                Some(scene) => Some(find_scene(&unit.playing()?, &scene)?),
+                None => None,
+            };
+            unit.create_scene(&name, copy).map(|p| describe(&p))
+        })
+        .await
     }
 
     #[tool(
-        description = "Give a block settings of its own in the current scene, so changes to it stay in that scene. Blocks without them share their settings with every scene.",
+        description = "Rename a scene of the preset playing now. Not saved.",
+        annotations(
+            title = "Rename a scene",
+            read_only_hint = false,
+            destructive_hint = false,
+            idempotent_hint = true
+        )
+    )]
+    async fn rename_scene(
+        &self,
+        Parameters(RenameScene { scene, name }): Parameters<RenameScene>,
+    ) -> Reply {
+        self.run(move |unit| {
+            let slot = find_scene(&unit.playing()?, &scene)?;
+            unit.rename_scene(slot, &name).map(|p| describe(&p))
+        })
+        .await
+    }
+
+    #[tool(
+        description = "Delete a scene from the preset playing now. Only in the base scene. Not saved. It is taken off its footswitches, and those of later scenes follow them.",
+        annotations(
+            title = "Delete a scene",
+            read_only_hint = false,
+            destructive_hint = true
+        )
+    )]
+    async fn delete_scene(&self, Parameters(SceneName { scene }): Parameters<SceneName>) -> Reply {
+        self.run(move |unit| {
+            let slot = find_scene(&unit.playing()?, &scene)?;
+            unit.delete_scene(slot).map(|p| describe(&p))
+        })
+        .await
+    }
+
+    #[tool(
+        description = "Change the order of the scenes in the preset playing now. Only in the base scene. Not saved. Footswitches stay on the scenes they were on.",
+        annotations(
+            title = "Move a scene",
+            read_only_hint = false,
+            destructive_hint = false
+        )
+    )]
+    async fn move_scene(
+        &self,
+        Parameters(MoveScene { scene, to }): Parameters<MoveScene>,
+    ) -> Reply {
+        self.run(move |unit| {
+            let from = find_scene(&unit.playing()?, &scene)?;
+            unit.move_scene(from, to.wrapping_sub(1))
+                .map(|p| describe(&p))
+        })
+        .await
+    }
+
+    #[tool(
+        description = "Give a block settings of its own in the current scene, so changes to it stay in that scene, or take them away again. Blocks without them share their settings with every scene.",
         annotations(
             title = "Edit a block per scene",
             read_only_hint = false,
@@ -467,9 +881,13 @@ impl Server {
     )]
     async fn edit_block_in_scene(
         &self,
-        Parameters(BlockAddress { block }): Parameters<BlockAddress>,
+        Parameters(EditInScene { block, own }): Parameters<EditInScene>,
     ) -> Reply {
         self.run(move |unit| {
+            if !own {
+                unit.share_in_scene(&block)?;
+                return Ok(format!("{block} follows the preset in this scene."));
+            }
             unit.edit_in_scene(&block)?;
             Ok(format!(
                 "{block} now has settings of its own in this scene."
@@ -552,6 +970,209 @@ impl Server {
     ) -> Reply {
         self.run(move |unit| unit.remove(&block).map(|p| describe(&p)))
             .await
+    }
+
+    #[tool(
+        description = "Move a block along the signal path, or to another one, with its settings. Only in the base scene. Not saved.",
+        annotations(
+            title = "Move a block",
+            read_only_hint = false,
+            destructive_hint = false
+        )
+    )]
+    async fn move_block(
+        &self,
+        Parameters(MoveBlock {
+            block,
+            group,
+            before,
+        }): Parameters<MoveBlock>,
+    ) -> Reply {
+        self.run(move |unit| {
+            unit.move_block(&block, &group, before.as_deref())
+                .map(|p| describe(&p))
+        })
+        .await
+    }
+
+    #[tool(
+        description = "Change how the signal paths of the preset playing now run: in series, in parallel, split, or with the mic/line input. Only in the base scene. Not saved. Blocks can move to another group, and it says which did not survive.",
+        annotations(
+            title = "Set the routing",
+            read_only_hint = false,
+            destructive_hint = true
+        )
+    )]
+    async fn set_routing(
+        &self,
+        Parameters(SetRouting { routing }): Parameters<SetRouting>,
+    ) -> Reply {
+        self.run(move |unit| {
+            let (preset, lost) = unit.set_routing(&routing)?;
+            let mut described = description(&preset);
+            described["blocks_lost"] = json!(lost);
+            Ok(described.to_string())
+        })
+        .await
+    }
+
+    #[tool(
+        description = "Swap a block for one saved on the unit, settings and all. Only in the base scene. Not saved.",
+        annotations(
+            title = "Use a saved block",
+            read_only_hint = false,
+            destructive_hint = false
+        )
+    )]
+    async fn use_saved_block(
+        &self,
+        Parameters(UseSavedBlock {
+            block,
+            model,
+            index,
+        }): Parameters<UseSavedBlock>,
+    ) -> Reply {
+        self.run(move |unit| {
+            unit.use_saved_block(&block, &model, index)
+                .map(|p| describe(&p))
+        })
+        .await
+    }
+
+    #[tool(
+        description = "Put a scene, blocks, a setting, the looper or MIDI on a footswitch of the preset playing now. Not saved. One footswitch can do five things at once.",
+        annotations(
+            title = "Assign a footswitch",
+            read_only_hint = false,
+            destructive_hint = false
+        )
+    )]
+    async fn assign_footswitch(
+        &self,
+        Parameters(assignment): Parameters<AssignFootswitch>,
+    ) -> Reply {
+        self.run(move |unit| {
+            let switch = Switch {
+                number: assignment.footswitch,
+                page: assignment.page,
+            };
+            let look = Look {
+                label: assignment.label,
+                color: assignment.color as u32,
+                color_off: assignment.color_off as u32,
+                momentary: assignment.momentary,
+            };
+            let function = match assignment.function {
+                FootswitchFunction::Scene { scene } => {
+                    Function::Scene(find_scene(&unit.playing()?, &scene)?)
+                }
+                FootswitchFunction::Bypass { blocks } => Function::Bypass(blocks),
+                FootswitchFunction::Parameter {
+                    block,
+                    parameter,
+                    on,
+                    off,
+                } => Function::Parameter {
+                    block,
+                    parameter,
+                    on: json!(on),
+                    off: json!(off),
+                },
+                FootswitchFunction::Looper { action } => Function::Looper(action as u32),
+                FootswitchFunction::MidiControl {
+                    channel,
+                    controller,
+                    on,
+                    off,
+                } => Function::MidiControl {
+                    channel,
+                    controller,
+                    on,
+                    off,
+                },
+                FootswitchFunction::AmpControl { output } => Function::AmpControl(output),
+                FootswitchFunction::Raw { json } => Function::Raw(json.into()),
+            };
+            let preset = unit.assign_footswitch(switch, assignment.position, &function, &look)?;
+            Ok(json!({ "footswitches": footswitches(&preset) }).to_string())
+        })
+        .await
+    }
+
+    #[tool(
+        description = "Take what a footswitch does off it, in the preset playing now. Not saved.",
+        annotations(
+            title = "Clear a footswitch",
+            read_only_hint = false,
+            destructive_hint = false
+        )
+    )]
+    async fn clear_footswitch(
+        &self,
+        Parameters(ClearFootswitch {
+            footswitch,
+            page,
+            position,
+        }): Parameters<ClearFootswitch>,
+    ) -> Reply {
+        self.run(move |unit| {
+            let switch = Switch {
+                number: footswitch,
+                page,
+            };
+            let preset = unit.clear_footswitch(switch, position)?;
+            Ok(json!({ "footswitches": footswitches(&preset) }).to_string())
+        })
+        .await
+    }
+
+    #[tool(
+        description = "Let an expression pedal move a setting between two values, or the toe switch turn a block on and off, in the preset playing now. Not saved.",
+        annotations(
+            title = "Assign an expression pedal",
+            read_only_hint = false,
+            destructive_hint = false
+        )
+    )]
+    async fn assign_expression(
+        &self,
+        Parameters(assignment): Parameters<AssignExpression>,
+    ) -> Reply {
+        let range = match (assignment.parameter, assignment.heel, assignment.toe) {
+            (Some(parameter), Some(heel), Some(toe)) => Some(Range {
+                parameter,
+                heel,
+                toe,
+                rest: assignment.off_at as u32,
+            }),
+            (None, None, None) => None,
+            _ => return Err("Give the parameter, heel and toe together.".into()),
+        };
+        self.run(move |unit| {
+            let pedal = assignment.pedal.into();
+            let preset = unit.assign_expression(pedal, &assignment.block, range.as_ref())?;
+            Ok(json!({ "expression": expression(&preset) }).to_string())
+        })
+        .await
+    }
+
+    #[tool(
+        description = "Take what an expression pedal or the toe switch does off it, in the preset playing now. Not saved.",
+        annotations(
+            title = "Clear an expression pedal",
+            read_only_hint = false,
+            destructive_hint = false
+        )
+    )]
+    async fn clear_expression(
+        &self,
+        Parameters(ClearExpression { pedal, position }): Parameters<ClearExpression>,
+    ) -> Reply {
+        self.run(move |unit| {
+            let preset = unit.clear_expression(pedal.into(), position)?;
+            Ok(json!({ "expression": expression(&preset) }).to_string())
+        })
+        .await
     }
 
     #[tool(
@@ -682,6 +1303,106 @@ impl Server {
     }
 
     #[tool(
+        description = "Move a user preset to another slot, at once and for good. Ask the user first. The presets between the two slots shift by one, so their numbers change.",
+        annotations(
+            title = "Move a preset",
+            read_only_hint = false,
+            destructive_hint = false
+        )
+    )]
+    async fn move_preset(
+        &self,
+        Parameters(MovePreset { slot, name, to }): Parameters<MovePreset>,
+    ) -> Reply {
+        self.run(move |unit| {
+            let names = unit.move_preset(slot, &name, to)?;
+            let between = slot.min(to)..=slot.max(to);
+            let moved: Vec<_> = (1..)
+                .zip(names)
+                .filter(|(slot, _)| between.contains(slot))
+                .map(|(slot, name)| json!({ "slot": slot, "name": name }))
+                .collect();
+            Ok(json!({ "slots_now": moved }).to_string())
+        })
+        .await
+    }
+
+    #[tool(
+        description = "Load a preset from a song, which makes the song the current one. set_tempo then sets the song's own tempo, when it has one.",
+        annotations(title = "Load a song", read_only_hint = false, destructive_hint = true)
+    )]
+    async fn load_song(
+        &self,
+        Parameters(LoadSong {
+            song,
+            position,
+            discard_edits,
+        }): Parameters<LoadSong>,
+    ) -> Reply {
+        self.run(move |unit| {
+            unit.load_song(song, position, discard_edits)
+                .map(|p| describe(&p))
+        })
+        .await
+    }
+
+    #[tool(
+        description = "Read a part of the unit outside its presets: settings, mixer, songs, setlists, saved blocks, impulse responses, the SD card and more. Settings carry the names of the commands that change them.",
+        annotations(title = "Read the unit", read_only_hint = true)
+    )]
+    async fn read_unit(&self, Parameters(ReadUnit { area, slot }): Parameters<ReadUnit>) -> Reply {
+        self.run(move |unit| unit.read(area.into(), slot).map(|read| read.to_string()))
+            .await
+    }
+
+    #[tool(
+        description = "Find the unit's other commands, for all that has no tool of its own: settings, mixer, global EQ, tuner, looper, songs, setlists, favorites, saved blocks, FX loops, amp control, MIDI, backups to the SD card. Send one with send_command.",
+        annotations(
+            title = "Find commands",
+            read_only_hint = true,
+            open_world_hint = false
+        )
+    )]
+    async fn find_commands(
+        &self,
+        Parameters(FindCommands { query }): Parameters<FindCommands>,
+    ) -> Reply {
+        let query = query.to_lowercase();
+        let found: Vec<_> = commands::COMMANDS
+            .iter()
+            .filter(|c| {
+                let text = format!("{} {:?} {}", c.name, c.area, c.note).to_lowercase();
+                query.split_whitespace().all(|word| text.contains(word))
+            })
+            .map(command)
+            .collect();
+        Ok(json!({ "commands": found }).to_string())
+    }
+
+    #[tool(
+        description = "Send one of the commands from find_commands, and see what it changed. An empty list of changes means that the unit kept things as they were. What it changes outside the preset playing now is stored at once. Ask the user before removing, restoring or resetting anything.",
+        annotations(
+            title = "Send a command",
+            read_only_hint = false,
+            destructive_hint = true
+        )
+    )]
+    async fn send_command(
+        &self,
+        Parameters(SendCommand {
+            command,
+            fields,
+            confirm,
+        }): Parameters<SendCommand>,
+    ) -> Reply {
+        self.run(move |unit| {
+            unit.command(&command, &fields, confirm.as_deref())
+                .map(|sent| sent.to_string())
+        })
+        .await
+    }
+
+    #[tool(
         description = "The backups kept when a preset was overwritten or cleared, newest first.",
         annotations(title = "List backups", read_only_hint = true, open_world_hint = false)
     )]
@@ -766,6 +1487,10 @@ pub fn bank_name(bank: Bank) -> &'static str {
 
 /// A preset as Claude reads it, with the addresses the other tools take.
 pub fn describe(preset: &Preset) -> String {
+    description(preset).to_string()
+}
+
+fn description(preset: &Preset) -> Value {
     let blocks = preset.blocks();
     let in_scene = preset.scene() != BASE_SCENE;
     let listed: Vec<Value> = blocks
@@ -795,8 +1520,54 @@ pub fn describe(preset: &Preset) -> String {
         "scenes": scenes,
         "processing": format!("{:.1} of {}", catalog::load(&blocks), catalog::budget()),
         "blocks": listed,
+        "footswitches": footswitches(preset),
+        "expression": expression(preset),
     })
-    .to_string()
+}
+
+/// What the footswitches do, as the unit stores it. Those that do nothing are left out.
+fn footswitches(preset: &Preset) -> Vec<Value> {
+    Switch::all()
+        .filter_map(|switch| {
+            let functions = preset.footswitch(switch.address().ok()?);
+            (!functions.is_empty()).then(|| {
+                json!({
+                    "footswitch": switch.number,
+                    "page": switch.page,
+                    "functions": functions,
+                })
+            })
+        })
+        .collect()
+}
+
+fn expression(preset: &Preset) -> Map<String, Value> {
+    Pedal::ALL
+        .into_iter()
+        .map(|pedal| (pedal, preset.pedal(pedal.key())))
+        .filter(|(_, moves)| !moves.is_empty())
+        .map(|(pedal, moves)| (pedal.name().to_owned(), json!(moves)))
+        .collect()
+}
+
+fn command(command: &commands::Command) -> Value {
+    let fields: Map<_, _> = protocol::takes(command.name)
+        .into_iter()
+        .flatten()
+        .map(|field| (field.name.clone(), json!(field.kind)))
+        .collect();
+    let mut listed = json!({
+        "command": command.name,
+        "area": format!("{:?}", command.area),
+        "fields": fields,
+    });
+    if !command.note.is_empty() {
+        listed["note"] = json!(command.note);
+    }
+    if matches!(command.guard, Guard::Named { .. } | Guard::Words(_)) {
+        listed["needs_confirm"] = json!(true);
+    }
+    listed
 }
 
 fn find_scene(preset: &Preset, wanted: &str) -> Result<u32, Error> {

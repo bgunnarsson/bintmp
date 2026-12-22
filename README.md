@@ -17,9 +17,8 @@ It runs on your computer, talks to the unit over USB and to your client, and
 connects to nothing else.
 
 **This is early software.** It has been used on one unit, with firmware 1.8.87
-and a Mac. Reading, editing, saving and clearing presets work there. Scenes,
-importing, replacing blocks, tempo and MIDI controls have only run against a
-simulated unit. [What has been tested](docs/hardware.md#what-has-been-tested)
+and a Mac. Reading, editing, saving and clearing presets work there. Everything
+else, scenes and footswitches included, has only run against a simulated unit. [What has been tested](docs/hardware.md#what-has-been-tested)
 has the whole list. Back up the unit with Pro Control before you start.
 
 bintmp is not made, endorsed or supported by Fender.
@@ -55,23 +54,26 @@ No unit at hand? `bintmp --simulate` serves one that is not there.
 | | |
 | --- | --- |
 | Presets | list, load, read, rename, save, clear, export, import |
-| Blocks | add, replace, remove, change any setting, bypass |
-| Scenes | create, change scene, give a block its own settings in one |
-| Preset | output level, tempo |
+| Blocks | add, replace, move, remove, change any setting, bypass, use saved ones |
+| Scenes | create, copy, rename, move, delete, change scene, give a block its own settings in one |
+| Preset | output level, tempo, routing, FX loops, amp control |
+| Footswitches and pedals | assign scenes, blocks, settings, the looper and MIDI, with labels and colors |
+| Songs and setlists | make, fill, order, load, remove |
+| The unit | global settings, mixer, global EQ, tuner, looper, saved blocks, favorites, backups to the SD card |
 | Controls, over MIDI | footswitches, tuner, tap tempo, looper, master volume, expression, next and previous song |
 
 [Tools](docs/tools.md) describes each one.
 
-It cannot yet assign footswitches, edit songs and setlists, move a preset
-between slots, change the routing template, load user IRs, or change the unit's
-global settings. `get_preset` with `raw` shows the footswitches and routing.
+It cannot add an impulse response, join a Wi-Fi network or update the firmware.
+[What it leaves out](docs/tools.md#what-it-leaves-out) says why.
 
 It also cannot hear. It knows the settings and the gear they stand for, and you
 are the one listening.
 
 ## What it is careful about
 
-Edits are live, and unsaved until you save.
+Edits to a preset are live, and unsaved until you save. Songs, setlists, the
+order of presets and the unit's settings are stored at once.
 
 - Every edit is checked against the preset first, and read back after.
 - A save names the preset it replaces, and is refused when the slot holds
@@ -80,7 +82,7 @@ Edits are live, and unsaved until you save.
   `.preset` files that Pro Control can import too.
 - The unit's audio server crashes on a block that does not fit, so bintmp adds
   up the processing and refuses to send one.
-- Blocks are only added, replaced or removed in the base scene. The unit can
+- Blocks are only added, replaced, moved or removed in the base scene. The unit can
   lose such an edit when it is saved from another scene.
 - After an edit to the blocks or scenes that the unit refused or did not
   confirm, saving is refused until the preset is loaded again.

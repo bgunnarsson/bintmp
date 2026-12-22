@@ -100,7 +100,7 @@ fn every_tool_says_whether_it_writes() {
     let mut client = Client::new("tools");
     let tools = client.request("tools/list", json!({}))["tools"].clone();
     let tools = tools.as_array().unwrap();
-    assert_eq!(tools.len(), 22);
+    assert_eq!(tools.len(), 37);
     let reference = include_str!("../../../docs/tools.md");
     for tool in tools {
         let row = format!("| `{}` |", tool["name"].as_str().unwrap());
@@ -172,4 +172,41 @@ fn scenes_go_by_name_or_number() {
     let scene = client.json("load_scene", json!({ "scene": first }));
     assert_eq!(scene["scene"], first);
     assert!(client.call("load_scene", json!({ "scene": "9" })).is_err());
+}
+
+#[test]
+fn a_scene_goes_on_a_footswitch_and_a_setting_is_changed() {
+    let mut client = Client::new("assign");
+    client.call("load_preset", json!({ "slot": 2 })).unwrap();
+    client
+        .call("create_scene", json!({ "name": "Solo" }))
+        .unwrap();
+    let assigned = client.json(
+        "assign_footswitch",
+        json!({
+            "footswitch": 5,
+            "page": 2,
+            "function": { "does": "scene", "scene": "Solo" },
+            "label": "SOLO",
+            "color": "red",
+        }),
+    );
+    let switches = assigned["footswitches"].as_array().unwrap();
+    let five = switches
+        .iter()
+        .find(|s| s["footswitch"] == 5 && s["page"] == 2)
+        .unwrap();
+    assert_eq!(five["functions"][0]["colorA"], 3);
+    assert_eq!(five["functions"][0]["sceneSlot"], 0);
+
+    let found = client.json("find_commands", json!({ "query": "tuner display" }));
+    assert_eq!(found["commands"][0]["command"], "setTunerDisplay");
+    assert_eq!(found["commands"][0]["fields"], json!({ "value": "uint32" }));
+    let sent = client.json(
+        "send_command",
+        json!({ "command": "setTunerDisplay", "fields": { "value": 2 } }),
+    );
+    assert_eq!(sent["changed"][0]["after"], 2);
+    let read = client.json("read_unit", json!({ "area": "preferences" }));
+    assert_eq!(read["userPreferencesResponse"]["setTunerDisplay"], 2);
 }

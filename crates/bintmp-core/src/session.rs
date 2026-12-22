@@ -5,11 +5,12 @@
 
 use std::time::{Duration, Instant};
 
-use serde_json::Value;
+use serde_json::{Map, Value};
 
 use crate::{
     Error, Result,
     message::{self, Bank, Event},
+    protocol,
     transport::Transport,
     wire::{Reassembler, frame},
 };
@@ -44,6 +45,8 @@ pub struct Session {
     transport: Box<dyn Transport>,
     reassembler: Reassembler,
     written: Instant,
+    /// Everything the unit says, by name, while someone is listening.
+    heard: Option<Vec<(&'static str, Value)>>,
     pub state: State,
 }
 
@@ -53,6 +56,7 @@ impl Session {
             transport,
             reassembler: Reassembler::default(),
             written: Instant::now(),
+            heard: None,
             state: State::default(),
         };
         session.send(&message::connect())?;
@@ -118,6 +122,35 @@ impl Session {
         Err(Error::NoAnswer(what))
     }
 
+    /// Send a request by name, and give back what its answer holds.
+    pub fn ask(
+        &mut self,
+        request: &str,
+        values: &Map<String, Value>,
+        reply: &'static str,
+    ) -> Result<Value> {
+        self.send(&protocol::encode(request, values)?)?;
+        let end = Instant::now() + ANSWER;
+        while Instant::now() < end {
+            if let Some(body) = self.receive()?
+                && let Some((name, value)) = protocol::decode(&body)
+                && name == reply
+            {
+                return Ok(value);
+            }
+        }
+        Err(Error::NoAnswer(reply))
+    }
+
+    /// Keep what the unit says from here on, until [`Session::heard`].
+    pub fn listen(&mut self) {
+        self.heard = Some(Vec::new());
+    }
+
+    pub fn heard(&mut self) -> Vec<(&'static str, Value)> {
+        self.heard.take().unwrap_or_default()
+    }
+
     pub fn working_copy(&mut self) -> Result<Value> {
         self.send(&message::working_copy())?;
         self.wait("the preset being played", |event, _| match event {
@@ -152,20 +185,27 @@ impl Session {
     }
 
     fn next(&mut self) -> Result<Option<Event>> {
+        Ok(self.receive()?.and_then(|body| Event::decode(&body)))
+    }
+
+    /// The next whole message, once the state has taken it in.
+    fn receive(&mut self) -> Result<Option<Vec<u8>>> {
         if self.written.elapsed() >= HEARTBEAT {
             self.send(&message::heartbeat())?;
         }
         let Some(report) = self.transport.read(READ)? else {
             return Ok(None);
         };
-        let event = self
-            .reassembler
-            .push(&report)
-            .and_then(|body| Event::decode(&body));
-        if let Some(event) = &event {
-            self.absorb(event)?;
+        let Some(body) = self.reassembler.push(&report) else {
+            return Ok(None);
+        };
+        if let Some(event) = Event::decode(&body) {
+            self.absorb(&event)?;
         }
-        Ok(event)
+        if let Some(heard) = &mut self.heard {
+            heard.extend(protocol::decode(&body));
+        }
+        Ok(Some(body))
     }
 
     fn absorb(&mut self, event: &Event) -> Result<()> {

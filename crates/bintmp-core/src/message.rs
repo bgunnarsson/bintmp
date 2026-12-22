@@ -156,8 +156,34 @@ pub fn create_scene(name: &str) -> Vec<u8> {
     message(PRESET, 103, Message::new().string(1, name))
 }
 
-pub fn enable_scene_edit(group: &str, node: &str) -> Vec<u8> {
-    let fields = Message::new().string(1, node).string(2, group).uint(3, 1);
+/// Make a scene that starts as another one is.
+pub fn copy_scene(name: &str, slot: u32) -> Vec<u8> {
+    message(
+        PRESET,
+        131,
+        Message::new().string(1, name).uint(2, slot.into()),
+    )
+}
+
+pub fn delete_scene(slot: u32) -> Vec<u8> {
+    message(PRESET, 105, Message::new().uint(1, slot.into()))
+}
+
+pub fn rename_scene(slot: u32, name: &str) -> Vec<u8> {
+    let fields = Message::new().uint(1, slot.into()).string(2, name);
+    message(PRESET, 109, fields)
+}
+
+pub fn move_scene(from: u32, to: u32) -> Vec<u8> {
+    let fields = Message::new().uint(1, from.into()).uint(2, to.into());
+    message(PRESET, 128, fields)
+}
+
+pub fn set_scene_edit(group: &str, node: &str, on: bool) -> Vec<u8> {
+    let fields = Message::new()
+        .string(1, node)
+        .string(2, group)
+        .uint(3, on.into());
     message(PRESET, 107, fields)
 }
 
@@ -202,6 +228,72 @@ pub fn replace_node(group: &str, node: &str, model: &str) -> Vec<u8> {
 
 pub fn remove_node(group: &str, node: &str) -> Vec<u8> {
     message(PRESET, 35, Message::new().string(1, group).string(2, node))
+}
+
+/// `before` is left out to put the block last.
+pub fn move_node(from: &str, to: &str, node: &str, before: Option<&str>) -> Vec<u8> {
+    let fields = Message::new().string(1, from).string(2, to).string(3, node);
+    let fields = match before {
+        Some(before) => fields.string(4, before),
+        None => fields,
+    };
+    message(PRESET, 37, fields)
+}
+
+/// Swap a block for one the user has saved. `index` is its place under its model.
+pub fn replace_with_saved(group: &str, node: &str, model: &str, index: u32) -> Vec<u8> {
+    let fields = Message::new()
+        .string(1, group)
+        .string(2, node)
+        .string(3, model)
+        .uint(4, index.into());
+    message(PRESET, 100, fields)
+}
+
+pub fn switch_template(template: &str) -> Vec<u8> {
+    message(PRESET, 43, Message::new().string(1, template))
+}
+
+pub fn move_preset(from: u32, to: u32) -> Vec<u8> {
+    let fields = Message::new().uint(1, from.into()).uint(2, to.into());
+    message(PRESET, 16, fields)
+}
+
+/// `address` and `index` count from 0. An index past the last function adds one.
+pub fn set_footswitch(address: u32, index: u32, function: &Value) -> Vec<u8> {
+    let fields = Message::new()
+        .uint(1, address.into())
+        .uint(2, index.into())
+        .string(3, &function.to_string())
+        .uint(4, 0);
+    message(PRESET, 54, fields)
+}
+
+pub fn clear_footswitch(address: u32, index: u32) -> Vec<u8> {
+    let fields = Message::new().uint(1, address.into()).uint(2, index.into());
+    message(PRESET, 55, fields)
+}
+
+pub fn add_expression(pedal: u32, function: &Value) -> Vec<u8> {
+    let fields = Message::new()
+        .uint(1, pedal.into())
+        .string(2, &function.to_string());
+    message(PRESET, 56, fields)
+}
+
+pub fn remove_expression(pedal: u32, index: u32) -> Vec<u8> {
+    let fields = Message::new().uint(1, pedal.into()).uint(2, index.into());
+    message(PRESET, 57, fields)
+}
+
+/// Load the preset on one of a song's footswitches, so that the song is current too.
+pub fn load_song(song: u32, position: u32, preset: u32) -> Vec<u8> {
+    let fields = Message::new()
+        .uint(1, SONGS)
+        .uint(4, song.into())
+        .uint(5, position.into())
+        .uint(6, preset.into());
+    message(PRESET, 10, fields)
 }
 
 /// Something the unit said, in answer or on its own.

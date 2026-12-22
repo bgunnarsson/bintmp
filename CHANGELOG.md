@@ -8,8 +8,9 @@ how a tool is called.
 
 The first version.
 
-- 22 tools over MCP to read, edit, save, back up, export and import presets,
-  work with scenes, and use the unit's controls over MIDI.
+- 37 tools over MCP to read, edit, save, back up, export, import and move
+  presets, work with scenes, footswitches, expression pedals and songs, change the
+  unit's settings, and use its controls over MIDI.
 - `bintmp check` connects to a unit and changes nothing.
 - `bintmp --simulate` serves a simulated unit.
 - Firmware 1.8.58 and 1.8.87 are known.

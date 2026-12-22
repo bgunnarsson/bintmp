@@ -170,6 +170,17 @@ impl Preset {
             .collect()
     }
 
+    /// What a footswitch does, by its address from 0. The unit fills an unused one
+    /// with nothing or with an empty function.
+    pub fn footswitch(&self, address: u32) -> Vec<&Value> {
+        functions(&self.0["ftsw"][address as usize])
+    }
+
+    /// What an expression pedal moves, by its name in the preset.
+    pub fn pedal(&self, name: &str) -> Vec<&Value> {
+        functions(&self.0["exp"][name])
+    }
+
     pub fn has_group(&self, group: &str) -> bool {
         ["guitarNodes", "micNodes"]
             .iter()
@@ -232,6 +243,11 @@ impl Preset {
     fn scene_list(&self) -> &[Value] {
         self.0["scenes"].as_array().map_or(&[], Vec::as_slice)
     }
+}
+
+fn functions(value: &Value) -> Vec<&Value> {
+    let listed = value.as_array().into_iter().flatten();
+    listed.filter(|f| f.get("func").is_some()).collect()
 }
 
 fn text(value: &Value) -> String {

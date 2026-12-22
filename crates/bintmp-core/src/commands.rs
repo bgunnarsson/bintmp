@@ -8,7 +8,6 @@ use serde_json::{Value, json};
 pub enum Area {
     /// The preset being played.
     Preset,
-    Presets,
     Favorites,
     BlockPresets,
     Preferences,
@@ -40,7 +39,7 @@ impl Area {
     /// The requests that read it, with their answers.
     pub fn reads(self) -> &'static [(&'static str, &'static str)] {
         match self {
-            Area::Preset | Area::Presets | Area::Nothing => &[],
+            Area::Preset | Area::Nothing => &[],
             Area::Favorites => &[("favoriteListRequest", "favoriteListResponse")],
             Area::BlockPresets => &[("requestAllBlockPresets", "allBlockPresetsResponse")],
             Area::Preferences => &[
@@ -565,10 +564,7 @@ const ELSEWHERE: &[(&[&str], &str)] = &[
     (&["moveScene"], "move_scene"),
     (&["deleteScene"], "delete_scene"),
     (&["setNodeSceneEdit"], "edit_block_in_scene"),
-    (
-        &["setFootswitchAssignment", "footswitchLinkGroupSet"],
-        "assign_footswitch",
-    ),
+    (&["setFootswitchAssignment"], "assign_footswitch"),
     (&["clearFootswitchAssignment"], "clear_footswitch"),
     (
         &["addExpPedalAssignment", "changeExpPedalAssignment"],
