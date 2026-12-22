@@ -4,7 +4,7 @@ What someone using bintmp would notice, newest first. Versions follow
 [semantic versioning](https://semver.org): before 1.0, a minor version can change
 how a tool is called.
 
-## Unreleased
+## 0.1.0 (2026-12-22)
 
 The first version.
 
