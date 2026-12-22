@@ -100,7 +100,7 @@ fn every_tool_says_whether_it_writes() {
     let mut client = Client::new("tools");
     let tools = client.request("tools/list", json!({}))["tools"].clone();
     let tools = tools.as_array().unwrap();
-    assert_eq!(tools.len(), 21);
+    assert_eq!(tools.len(), 22);
     for tool in tools {
         assert!(tool["annotations"]["readOnlyHint"].is_boolean(), "{tool}");
         assert_eq!(tool["inputSchema"]["type"], "object", "{tool}");

@@ -214,6 +214,26 @@ impl Unit {
         self.playing()
     }
 
+    /// Add a scene after the ones the preset has. The unit makes it from what is playing.
+    pub fn create_scene(&mut self, name: &str) -> Result<Preset> {
+        let name = name.trim();
+        if name.is_empty() || name.eq_ignore_ascii_case("base") {
+            return invalid("A scene needs a name of its own, and \"base\" is the preset itself.");
+        }
+        let before = self.playing()?;
+        // The slot after the last scene is the one that means the base scene.
+        if before.scenes().len() >= BASE_SCENE as usize {
+            return invalid(format!("A preset holds {BASE_SCENE} scenes at most."));
+        }
+        let sent = message::create_scene(name);
+        let after = self.restructure(&sent, &Event::SceneCreated)?;
+
+        let mut scenes = before.scenes();
+        scenes.push(name);
+        let landed = after.scenes() == scenes && after.roster() == before.roster();
+        self.landed(landed, after)
+    }
+
     /// Change settings on the preset being played. All of them are checked before the
     /// first is sent.
     pub fn set(&mut self, wanted: Vec<(String, String, Value)>) -> Result<Vec<Change>> {
@@ -460,7 +480,10 @@ impl Unit {
         let stored = self.read_stored(slot)?;
         // With a scene current, what plays is that scene and what is stored is the base.
         let whole = playing.scene() == BASE_SCENE;
-        if stored.name() != playing.name() || !matches(&stored, &playing, whole) {
+        if stored.name() != playing.name()
+            || stored.scenes() != playing.scenes()
+            || !matches(&stored, &playing, whole)
+        {
             let kept = match &backup {
                 Some(path) => format!(" What it held before is in {}.", path.display()),
                 None => String::new(),
@@ -624,7 +647,7 @@ impl Unit {
 
     fn restructure(&mut self, sent: &[u8], confirm: &Event) -> Result<Preset> {
         // Stays set if anything below fails: the edit may or may not have landed.
-        self.spoil("An edit to the blocks was not confirmed.")?;
+        self.spoil("An edit to the blocks or scenes was not confirmed.")?;
         let session = self.session()?;
         session.state.preset_error = None;
         session.send(sent)?;
@@ -635,7 +658,7 @@ impl Unit {
         match confirmed {
             Ok(true) | Err(Error::NoAnswer(_)) => self.playing(),
             Ok(false) => Err(Error::Refused(
-                "the block did not go in. Load the preset again before saving.".into(),
+                "the edit did not go in. Load the preset again before saving.".into(),
             )),
             Err(error) => Err(error),
         }
@@ -644,7 +667,7 @@ impl Unit {
     fn landed(&mut self, landed: bool, after: Preset) -> Result<Preset> {
         if !landed {
             return Err(Error::Unproven(
-                "The blocks are not what this edit should have made them. Look at the preset before trying again, and load it again before saving.".into(),
+                "The blocks or scenes are not what this edit should have made them. Look at the preset before trying again, and load it again before saving.".into(),
             ));
         }
         self.spoiled = None;

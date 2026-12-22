@@ -283,6 +283,31 @@ impl Unit {
                 Some(self.edited())
             }
             101 => self.scene(f.uint(1)),
+            103 => {
+                let name = f.string(1)?;
+                let groups = self.working["audioGraph"]["guitarNodes"].as_object()?;
+                let shared: Map<_, _> = groups
+                    .iter()
+                    .map(|(group, nodes)| {
+                        let nodes = nodes.as_array().into_iter().flatten();
+                        let bypasses: Map<_, _> = nodes
+                            .filter_map(|n| {
+                                let bypass = &n["dspUnitParameters"]["bypass"];
+                                let entry = json!({ "dspUnitParameters": { "bypass": bypass } });
+                                Some((n["nodeId"].as_str()?.to_owned(), entry))
+                            })
+                            .collect();
+                        (group.clone(), Value::Object(bypasses))
+                    })
+                    .collect();
+                let scenes = self.working["scenes"].as_array_mut()?;
+                let slot = scenes.len() as u64;
+                scenes.push(json!({ "sceneName": name, "guitarNodes": shared }));
+                let created = Message::new().uint(1, slot).string(2, &name);
+                let mut replies = vec![message(PRESET, 104, created)];
+                replies.extend(self.edited());
+                Some(replies)
+            }
             107 => {
                 let (node, group) = (f.string(1)?, f.string(2)?);
                 let block = Preset::new(self.working.clone())

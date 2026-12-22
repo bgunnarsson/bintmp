@@ -149,6 +149,10 @@ pub fn load_scene(slot: u32) -> Vec<u8> {
     message(PRESET, 101, Message::new().uint(1, slot.into()))
 }
 
+pub fn create_scene(name: &str) -> Vec<u8> {
+    message(PRESET, 103, Message::new().string(1, name))
+}
+
 pub fn enable_scene_edit(group: &str, node: &str) -> Vec<u8> {
     let fields = Message::new().string(1, node).string(2, group).uint(3, 1);
     message(PRESET, 107, fields)
@@ -224,6 +228,7 @@ pub enum Event {
     },
     PresetSaved,
     SceneLoaded(u32),
+    SceneCreated,
     SceneEditSet,
     NodeInserted,
     NodeReplaced,
@@ -289,6 +294,7 @@ impl Event {
             40 => Event::NodeReplaced,
             53 => Event::PresetError(fields.uint(1)),
             102 => Event::SceneLoaded(fields.uint(1) as u32),
+            104 => Event::SceneCreated,
             108 => Event::SceneEditSet,
             _ => return None,
         })

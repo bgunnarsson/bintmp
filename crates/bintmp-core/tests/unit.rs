@@ -259,6 +259,40 @@ fn a_scene_takes_only_edits_that_stay_in_it() {
 }
 
 #[test]
+fn a_created_scene_takes_its_own_settings_and_is_saved() {
+    let rig = Rig::new("create-scene");
+    rig.run(|u| u.load(user(2), false)).unwrap();
+    assert!(rig.run(|u| u.create_scene("base")).is_err());
+    rig.run(|u| u.create_scene("Rhythm")).unwrap();
+    let after = rig.run(|u| u.create_scene("Lead")).unwrap();
+    assert_eq!(after.scenes(), ["Rhythm", "Lead"]);
+
+    rig.run(|u| u.load_scene(1, false)).unwrap();
+    rig.run(|u| u.edit_in_scene("ACD_KingOfTone")).unwrap();
+    rig.run(|u| u.set(set("ACD_KingOfTone", "bypass", json!(false))))
+        .unwrap();
+    let rhythm = rig.run(|u| u.load_scene(0, false)).unwrap();
+    let pedal = rhythm.block("ACD_KingOfTone").unwrap();
+    assert_eq!(pedal.parameters["bypass"], json!(true));
+
+    rig.run(|u| u.load_scene(BASE_SCENE, false)).unwrap();
+    rig.run(|u| u.save(2, Some("E2E Pedalboard"))).unwrap();
+    let stored = rig.simulator.stored(2).unwrap();
+    assert_eq!(stored.scenes(), ["Rhythm", "Lead"]);
+}
+
+#[test]
+fn a_preset_takes_eight_scenes_and_no_more() {
+    let rig = Rig::new("eight-scenes");
+    rig.run(|u| u.load(user(2), false)).unwrap();
+    for n in 1..=8 {
+        rig.run(move |u| u.create_scene(&format!("Scene {n}")))
+            .unwrap();
+    }
+    assert!(rig.run(|u| u.create_scene("Scene 9")).is_err());
+}
+
+#[test]
 fn turning_on_scene_editing_keeps_what_the_scene_had() {
     let rig = Rig::new("overlay");
     let mut preset = rig.simulator.stored(2).unwrap().json().clone();

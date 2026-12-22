@@ -33,7 +33,7 @@ bintmp lets go of the unit after a minute without a call, or when asked to.
 | --- | --- |
 | Presets | list, load, read, rename, save, clear, export, import |
 | Blocks | add, replace, remove, change any setting, bypass |
-| Scenes | change scene, give a block its own settings in one |
+| Scenes | create, change scene, give a block its own settings in one |
 | Preset | output level, tempo |
 | Controls, over MIDI | footswitches, tuner, tap tempo, looper, master volume, expression, next and previous song |
 

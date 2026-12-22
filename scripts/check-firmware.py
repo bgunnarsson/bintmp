@@ -66,7 +66,8 @@ MESSAGES = {
     "36 nodeRemoved NodeRemoved, 39 replaceNode ReplaceNode, 40 nodeReplaced NodeReplaced, "
     "41 productProfileRequest ProductProfileRequest, 53 presetError PresetErrorMessage, "
     "76 setPresetLevel SetPresetLevel, 101 loadScene LoadScene, "
-    "102 sceneLoaded SceneLoaded, 107 setNodeSceneEdit SetNodeSceneEdit, "
+    "102 sceneLoaded SceneLoaded, 103 createScene CreateScene, "
+    "104 sceneCreated SceneCreated, 107 setNodeSceneEdit SetNodeSceneEdit, "
     "108 nodeSceneEditSet NodeSceneEditSet, 117 importPresetRequest ImportPresetRequest",
     "CurrentPresetInfoRequest": "1 dummy bool",
     "CurrentPresetDataRequest": "1 dummy bool",
@@ -93,6 +94,7 @@ MESSAGES = {
     "SetPresetLevel": "1 presetLevel float",
     "LoadScene": "1 sceneSlot uint32",
     "SceneLoaded": "1 sceneSlot uint32",
+    "CreateScene": "1 sceneName string",
     "SetNodeSceneEdit": "1 nodeId string, 2 groupId string, 3 sceneEditEnable bool",
     "ImportPresetRequest": "1 presetJson bytes",
 }

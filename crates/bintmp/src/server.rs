@@ -100,6 +100,12 @@ struct LoadScene {
 }
 
 #[derive(Deserialize, schemars::JsonSchema)]
+struct CreateScene {
+    /// What to call the scene, like "Lead".
+    name: String,
+}
+
+#[derive(Deserialize, schemars::JsonSchema)]
 struct BlockAddress {
     /// The block's address from get_preset, like "G1/ACD_TubeScreamer".
     block: String,
@@ -433,6 +439,22 @@ impl Server {
             unit.load_scene(slot, discard_edits).map(|p| describe(&p))
         })
         .await
+    }
+
+    #[tool(
+        description = "Add a scene to the preset playing now, made from how it sounds. Not saved. Then load it, and use edit_block_in_scene to give blocks settings of their own there. It is not put on a footswitch.",
+        annotations(
+            title = "Create a scene",
+            read_only_hint = false,
+            destructive_hint = false
+        )
+    )]
+    async fn create_scene(
+        &self,
+        Parameters(CreateScene { name }): Parameters<CreateScene>,
+    ) -> Reply {
+        self.run(move |unit| unit.create_scene(&name).map(|p| describe(&p)))
+            .await
     }
 
     #[tool(
