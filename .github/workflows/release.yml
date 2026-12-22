@@ -59,45 +59,94 @@ jobs:
           if-no-files-found: error
 
   build:
-    name: ${{ matrix.platform }}
+    name: Build for ${{ matrix.system }}
     needs: licenses
-    runs-on: macos-latest
+    runs-on: ${{ matrix.runner }}
     strategy:
       fail-fast: false
       matrix:
         include:
-          - platform: macos-arm64
-            target: aarch64-apple-darwin
-          - platform: macos-x86_64
-            target: x86_64-apple-darwin
+          - system: macos
+            runner: macos-latest
+            targets: aarch64-apple-darwin x86_64-apple-darwin
+          # The oldest Ubuntu there is a runner for, so that it starts on older systems.
+          - system: linux
+            runner: ubuntu-22.04
+            targets: x86_64-unknown-linux-gnu
+          - system: windows
+            runner: windows-latest
+            targets: x86_64-pc-windows-msvc
+    defaults:
+      run:
+        shell: bash
     steps:
       - uses: actions/checkout@v7
+
+      - name: USB and MIDI headers
+        if: matrix.system == 'linux'
+        run: sudo apt-get update && sudo apt-get install -y libudev-dev libasound2-dev
 
       - name: Toolchain
         run: |
           rustup toolchain install stable --profile minimal
           rustup default stable
-          rustup target add ${{ matrix.target }}
+          rustup target add ${{ matrix.targets }}
 
-      - run: cargo build --release --locked --bin bintmp --target ${{ matrix.target }}
+      - name: Build
+        run: |
+          mkdir bintmp
+          for target in ${{ matrix.targets }}; do
+            cargo build --release --locked --bin bintmp --target "$target"
+          done
+          case ${{ matrix.system }} in
+            macos) lipo -create target/*/release/bintmp -output bintmp/bintmp ;;
+            linux) cp target/*/release/bintmp bintmp/ ;;
+            windows) cp target/*/release/bintmp.exe bintmp/ ;;
+          esac
+
+      - name: It starts, and needs nothing but the system
+        run: |
+          bintmp/bintmp --version
+          hello='{"jsonrpc":"2.0","id":1,"method":"initialize","params":{"protocolVersion":"2025-06-18","capabilities":{},"clientInfo":{"name":"release","version":"0"}}}'
+          echo "$hello" | bintmp/bintmp --simulate | grep -q '"name":"bintmp"'
+          case ${{ matrix.system }} in
+            macos)
+              lipo bintmp/bintmp -verify_arch arm64 x86_64
+              needs=$(otool -L bintmp/bintmp | awk '/^\t/ { print $1 }')
+              allowed='^(/System/Library/|/usr/lib/)' ;;
+            linux)
+              needs=$(objdump -p bintmp/bintmp | awk '/NEEDED/ { print $2 }')
+              allowed='^(libc|libm|libgcc_s|libudev|libasound|ld-linux-x86-64)\.so' ;;
+            windows)
+              needs=$(strings -a bintmp/bintmp.exe | grep -iE '^(vcruntime|msvcp|ucrtbase|api-ms-win-crt)[^ ]*\.dll$' || true)
+              allowed='^$' ;;
+          esac
+          echo "$needs"
+          if echo "$needs" | grep -vE "$allowed"; then
+            echo "::error::It needs a library that people may not have."
+            exit 1
+          fi
 
       - uses: actions/download-artifact@v8
         with:
           name: licenses
 
+      # The names carry no version, so that a link to the latest one keeps working.
       - name: Archive
         run: |
-          version=$(sed -n 's/^version = "\(.*\)"/\1/p' Cargo.toml)
-          staging="bintmp-${version}-${{ matrix.platform }}"
-          mkdir "$staging"
-          cp "target/${{ matrix.target }}/release/bintmp" "$staging/"
-          cp -R README.md CHANGELOG.md LICENSE NOTICE THIRD-PARTY-LICENSES.html docs "$staging/"
-          tar -czf "${staging}.tar.gz" "$staging"
+          cp LICENSE NOTICE THIRD-PARTY-LICENSES.html bintmp/
+          case ${{ matrix.system }} in
+            linux) tar -czf bintmp-linux.tar.gz bintmp ;;
+            macos) zip -r bintmp-macos.zip bintmp ;;
+            windows) 7z a bintmp-windows.zip bintmp ;;
+          esac
 
       - uses: actions/upload-artifact@v7
         with:
-          name: ${{ matrix.platform }}
-          path: "*.tar.gz"
+          name: build-${{ matrix.system }}
+          path: |
+            bintmp-*.zip
+            bintmp-*.tar.gz
           if-no-files-found: error
 
   publish:
@@ -112,12 +161,12 @@ jobs:
       - uses: actions/download-artifact@v8
         with:
           path: dist
-          pattern: macos-*
+          pattern: build-*
           merge-multiple: true
 
       - name: Checksums
         working-directory: dist
-        run: sha256sum *.tar.gz > checksums.txt
+        run: sha256sum * > ../checksums.txt && mv ../checksums.txt .
 
       - name: Publish
         env:
