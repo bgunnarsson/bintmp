@@ -77,8 +77,15 @@ before trying big changes.
 ```sh
 cargo test
 cargo clippy --all-targets -- -D warnings
-scripts/import-catalog.py path/to/tmp-companion   # after a firmware update
+scripts/check-firmware.py path/to/ToneMasterPro_x.y.z.img   # when Fender releases one
+scripts/import-catalog.py path/to/tmp-companion   # when TMP Companion covers it
 ```
+
+`check-firmware.py` needs `unsquashfs` (`brew install squashfs`). It lists what
+differs between the image and bintmp. When nothing does, add the version to
+`firmware` in `crates/bintmp-core/data/limits.json`. It cannot see the rules
+compiled into the unit's programs, such as how many cabinets a preset can hold.
+`import-catalog.py` starts that list again from TMP Companion's version.
 
 `crates/bintmp-core` holds the protocol, the presets and the simulator.
 `crates/bintmp` is the MCP server.
