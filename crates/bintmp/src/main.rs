@@ -1,0 +1,71 @@
+//! `bintmp` serves the Tone Master Pro over MCP on stdin and stdout.
+
+mod server;
+
+use anyhow::{Context, bail};
+use bintmp_core::{Device, message::Bank, sim::Simulator, transport::Usb};
+use rmcp::ServiceExt;
+
+use crate::server::{Server, bank_name, describe};
+
+const USAGE: &str = "\
+bintmp              serve the Tone Master Pro over MCP on stdin and stdout
+bintmp --simulate   the same, for a unit that is not there
+bintmp check        connect, print what the unit says, and change nothing";
+
+#[tokio::main]
+async fn main() -> anyhow::Result<()> {
+    let args: Vec<String> = std::env::args().skip(1).collect();
+    let args: Vec<&str> = args.iter().map(String::as_str).collect();
+    let data = dirs::home_dir()
+        .context("There is no home folder to keep backups in.")?
+        .join(".local/share/bintmp");
+    let usb = |backups| Device::new(|| Ok(Box::new(Usb::open()?)), backups);
+
+    let server = match args[..] {
+        [] => {
+            let backups = data.join("backups");
+            Server::new(usb(backups.clone()), backups, false)
+        }
+        ["--simulate"] => {
+            let backups = data.join("simulated-backups");
+            let simulator = Simulator::default();
+            let device = Device::new(move || simulator.connect(), backups.clone());
+            Server::new(device, backups, true)
+        }
+        ["check"] => return check(&usb(data.join("backups"))),
+        ["--help" | "-h"] => {
+            println!("{USAGE}");
+            return Ok(());
+        }
+        _ => bail!("{USAGE}"),
+    };
+    server
+        .serve(rmcp::transport::stdio())
+        .await?
+        .waiting()
+        .await?;
+    Ok(())
+}
+
+fn check(device: &Device) -> anyhow::Result<()> {
+    device.run(|unit| {
+        let state = unit.state()?;
+        println!(
+            "firmware  {}",
+            state.firmware.as_deref().unwrap_or("unknown")
+        );
+        if let Some(loaded) = state.loaded {
+            println!("loaded    {} {}", bank_name(loaded.bank), loaded.slot);
+        }
+        println!("unsaved   {}", state.dirty == Some(true));
+        for bank in [Bank::User, Bank::Factory] {
+            let slots = unit.list(bank)?.len();
+            println!("{:<9} {slots} slots", bank_name(bank));
+        }
+        println!("scenes discard edits  {}", unit.scenes_discard_edits()?);
+        println!("{}", describe(&unit.playing()?));
+        Ok(())
+    })?;
+    Ok(())
+}

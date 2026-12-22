@@ -24,8 +24,8 @@ pub enum Error {
     /// Something was sent, and what the unit holds now is not what was asked for.
     #[error("{0}")]
     Unproven(String),
-    #[error("Backup: {0}")]
-    Backup(#[from] std::io::Error),
+    #[error("File: {0}")]
+    File(#[from] std::io::Error),
 }
 
 pub type Result<T, E = Error> = std::result::Result<T, E>;

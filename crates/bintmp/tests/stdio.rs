@@ -1,0 +1,172 @@
+//! The server as a client meets it: a process, spoken to over its stdin and stdout.
+
+use std::{
+    fs,
+    io::{BufRead, BufReader, Write},
+    path::PathBuf,
+    process::{Child, ChildStdin, ChildStdout, Command, Stdio},
+};
+
+use serde_json::{Value, json};
+
+struct Client {
+    process: Child,
+    input: ChildStdin,
+    output: BufReader<ChildStdout>,
+    home: PathBuf,
+    id: u64,
+}
+
+impl Client {
+    fn new(test: &str) -> Self {
+        let home = std::env::temp_dir().join(format!("bintmp-{}-{test}", std::process::id()));
+        fs::create_dir_all(&home).unwrap();
+        let mut process = Command::new(env!("CARGO_BIN_EXE_bintmp"))
+            .arg("--simulate")
+            .env("HOME", &home)
+            .stdin(Stdio::piped())
+            .stdout(Stdio::piped())
+            .spawn()
+            .unwrap();
+        let mut client = Self {
+            input: process.stdin.take().unwrap(),
+            output: BufReader::new(process.stdout.take().unwrap()),
+            process,
+            home,
+            id: 0,
+        };
+        let hello = client.request(
+            "initialize",
+            json!({
+                "protocolVersion": "2025-06-18",
+                "capabilities": {},
+                "clientInfo": { "name": "test", "version": "0" },
+            }),
+        );
+        assert_eq!(hello["serverInfo"]["name"], "bintmp");
+        let instructions = hello["instructions"].as_str().unwrap();
+        assert!(instructions.contains("SIMULATION"));
+        client.send(json!({ "jsonrpc": "2.0", "method": "notifications/initialized" }));
+        client
+    }
+
+    fn send(&mut self, message: Value) {
+        writeln!(self.input, "{message}").unwrap();
+    }
+
+    fn request(&mut self, method: &str, params: Value) -> Value {
+        self.id += 1;
+        let id = self.id;
+        self.send(json!({ "jsonrpc": "2.0", "id": id, "method": method, "params": params }));
+        loop {
+            let mut line = String::new();
+            assert_ne!(self.output.read_line(&mut line).unwrap(), 0, "it exited");
+            let reply: Value = serde_json::from_str(&line).unwrap();
+            if reply["id"] == id {
+                assert!(reply["error"].is_null(), "{reply}");
+                return reply["result"].clone();
+            }
+        }
+    }
+
+    fn call(&mut self, tool: &str, arguments: Value) -> Result<String, String> {
+        let result = self.request(
+            "tools/call",
+            json!({ "name": tool, "arguments": arguments }),
+        );
+        let text = result["content"][0]["text"].as_str().unwrap().to_owned();
+        if result["isError"] == true {
+            Err(text)
+        } else {
+            Ok(text)
+        }
+    }
+
+    fn json(&mut self, tool: &str, arguments: Value) -> Value {
+        serde_json::from_str(&self.call(tool, arguments).unwrap()).unwrap()
+    }
+}
+
+impl Drop for Client {
+    fn drop(&mut self) {
+        let _ = self.process.kill();
+        let _ = self.process.wait();
+        let _ = fs::remove_dir_all(&self.home);
+    }
+}
+
+#[test]
+fn every_tool_says_whether_it_writes() {
+    let mut client = Client::new("tools");
+    let tools = client.request("tools/list", json!({}))["tools"].clone();
+    let tools = tools.as_array().unwrap();
+    assert_eq!(tools.len(), 21);
+    for tool in tools {
+        assert!(tool["annotations"]["readOnlyHint"].is_boolean(), "{tool}");
+        assert_eq!(tool["inputSchema"]["type"], "object", "{tool}");
+    }
+}
+
+#[test]
+fn a_tone_is_built_saved_and_put_back() {
+    let mut client = Client::new("tone");
+    let status = client.json("status", json!({}));
+    assert_eq!(status["preset"], "E2E Rig");
+    assert_eq!(status["simulated"], true);
+
+    let found = client.json("list_models", json!({ "query": "klon" }));
+    let found = found["models"].as_array().unwrap();
+    assert!(found.iter().any(|m| m["id"] == "ACD_KlonCentaur"));
+
+    client
+        .call(
+            "add_block",
+            json!({ "model": "ACD_KlonCentaur", "group": "G1", "before": "G1/ACD_JC120" }),
+        )
+        .unwrap();
+    let changed = client.json(
+        "set_parameters",
+        json!({ "changes": [
+            { "block": "G1/ACD_KlonCentaur", "parameter": "level", "value": 0.6 },
+            { "block": "G1/ACD_TubeScreamer", "parameter": "bypass", "value": true },
+        ] }),
+    );
+    assert_eq!(changed["changed"].as_array().unwrap().len(), 2);
+    let preset = client.json("get_preset", json!({}));
+    let blocks = preset["blocks"].as_array().unwrap();
+    let at = blocks
+        .iter()
+        .position(|b| b["block"] == "G1/ACD_KlonCentaur")
+        .unwrap();
+    assert_eq!(blocks[at + 1]["block"], "G1/ACD_JC120");
+
+    let refused = client.call("load_preset", json!({ "slot": 2 }));
+    assert!(refused.unwrap_err().contains("unsaved edits"));
+    let refused = client.call("save_preset", json!({ "slot": 2 }));
+    assert!(refused.unwrap_err().contains("E2E Pedalboard"));
+    let saved = client.json(
+        "save_preset",
+        json!({ "slot": 2, "replaces": "E2E Pedalboard" }),
+    );
+    assert_eq!(saved["saved"], "E2E Rig");
+
+    let backups = client.json("list_backups", json!({}));
+    assert_eq!(backups["backups"][0], saved["backup"]);
+    let imported = client.json("import_preset", json!({ "path": saved["backup"] }));
+    assert_eq!(imported["imported"], "E2E Pedalboard");
+    assert_eq!(imported["slot"], 4);
+}
+
+#[test]
+fn scenes_go_by_name_or_number() {
+    let mut client = Client::new("scenes");
+    let preset = client.json("get_preset", json!({}));
+    let first = preset["scenes"][0].clone();
+    let scene = client.json("load_scene", json!({ "scene": "1" }));
+    assert_eq!(scene["scene"], first);
+    let scene = client.json("load_scene", json!({ "scene": "base" }));
+    assert_eq!(scene["scene"], "base");
+    let scene = client.json("load_scene", json!({ "scene": first }));
+    assert_eq!(scene["scene"], first);
+    assert!(client.call("load_scene", json!({ "scene": "9" })).is_err());
+}

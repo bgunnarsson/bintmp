@@ -123,6 +123,11 @@ impl Unit {
         Ok(&session.state)
     }
 
+    /// Whether the unit is set to throw unsaved edits away when the scene changes.
+    pub fn scenes_discard_edits(&mut self) -> Result<bool> {
+        self.session()?.scenes_discard_edits()
+    }
+
     /// The names in a bank, in slot order. Slot 1 comes first.
     pub fn list(&mut self, bank: Bank) -> Result<Vec<String>> {
         let session = self.session()?;
@@ -185,7 +190,7 @@ impl Unit {
                 playing.scenes().len()
             ));
         }
-        if !discard && self.session()?.scenes_discard_edits()? {
+        if !discard && self.scenes_discard_edits()? {
             self.keep_edits(false)?;
         }
         let session = self.session()?;
