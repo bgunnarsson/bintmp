@@ -27,3 +27,14 @@ AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
 LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
 OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
+
+bintmp is built with HIDAPI (https://github.com/libusb/hidapi), used under its
+original licence:
+
+HIDAPI - Multi-Platform library for communication with HID devices.
+Copyright 2009, Alan Ott, Signal 11 Software. All Rights Reserved.
+This software may be used by anyone for any reason so long as the copyright
+notice in the source files remains intact.
+
+Release archives carry the licences of the Rust libraries in
+THIRD-PARTY-LICENSES.html.

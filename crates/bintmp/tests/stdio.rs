@@ -101,7 +101,10 @@ fn every_tool_says_whether_it_writes() {
     let tools = client.request("tools/list", json!({}))["tools"].clone();
     let tools = tools.as_array().unwrap();
     assert_eq!(tools.len(), 22);
+    let reference = include_str!("../../../docs/tools.md");
     for tool in tools {
+        let row = format!("| `{}` |", tool["name"].as_str().unwrap());
+        assert!(reference.contains(&row), "docs/tools.md has no {row}");
         assert!(tool["annotations"]["readOnlyHint"].is_boolean(), "{tool}");
         assert_eq!(tool["inputSchema"]["type"], "object", "{tool}");
     }

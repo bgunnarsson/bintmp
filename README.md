@@ -1,31 +1,54 @@
 # bintmp
 
-An MCP server for the Fender Tone Master Pro. It lets Claude, or any other MCP
-client, read and change presets over USB while you play.
+A companion for the Fender Tone Master Pro that you talk to. bintmp is an
+[MCP](https://modelcontextprotocol.io) server: it lets Claude, Codex, or any
+other MCP client read and change the presets on your unit over USB while you
+play.
 
-It has not met real hardware yet. Everything below works against a simulated
-unit, which behaves the way
-[TMP Companion](https://github.com/pcavadas/tmp-companion) documents firmware
-1.8.58. Remove this paragraph when the list under
-[First connection](#first-connection) has passed.
+> What is in the preset that's playing?
+>
+> The lead scene is too dark. Bring up the treble a little.
+>
+> Build me an edge-of-breakup Deluxe with a slapback delay, in an empty slot.
+>
+> Which of my presets have a Tube Screamer in them?
 
-It knows firmware 1.8.58 and 1.8.87, and `status` warns on any other. For 1.8.87
-the block costs, the blocks and the USB messages were compared with Fender's
-image and are the same. How that version behaves has not been tested.
+It runs on your computer, talks to the unit over USB and to your client, and
+connects to nothing else.
+
+**This is early software.** It has been used on one unit, with firmware 1.8.87
+and a Mac. Reading, editing, saving and clearing presets work there. Scenes,
+importing, replacing blocks, tempo and MIDI controls have only run against a
+simulated unit. [What has been tested](docs/hardware.md#what-has-been-tested)
+has the whole list. Back up the unit with Pro Control before you start.
+
+bintmp is not made, endorsed or supported by Fender.
 
 ## Install
 
-With Rust 1.90 or newer:
+You need a Mac, a Tone Master Pro, a USB cable and
+[Rust](https://rustup.rs) 1.90 or newer.
 
 ```sh
-cargo install --path crates/bintmp
+cargo install --locked --git https://github.com/bgunnarsson/bintmp bintmp
+```
+
+Quit Pro Control, then see that bintmp can reach the unit. This changes nothing:
+
+```sh
+bintmp check
+```
+
+Then add it to your client. For Claude Code:
+
+```sh
 claude mcp add --scope user bintmp -- ~/.cargo/bin/bintmp
 ```
 
-`bintmp --simulate` serves a unit that is not there, to try it without one.
+[Setting up a client](docs/clients.md) covers Claude Desktop, Codex, opencode
+and others, and what to do when it does not connect.
 
-The unit takes one editor at a time. Quit Pro Control before using bintmp.
-bintmp lets go of the unit after a minute without a call, or when asked to.
+No unit at hand? `bintmp --simulate` serves one that is not there.
 
 ## What it can do
 
@@ -37,13 +60,18 @@ bintmp lets go of the unit after a minute without a call, or when asked to.
 | Preset | output level, tempo |
 | Controls, over MIDI | footswitches, tuner, tap tempo, looper, master volume, expression, next and previous song |
 
+[Tools](docs/tools.md) describes each one.
+
 It cannot yet assign footswitches, edit songs and setlists, move a preset
 between slots, change the routing template, load user IRs, or change the unit's
 global settings. `get_preset` with `raw` shows the footswitches and routing.
 
+It also cannot hear. It knows the settings and the gear they stand for, and you
+are the one listening.
+
 ## What it is careful about
 
-Edits are live and unsaved until `save_preset`.
+Edits are live, and unsaved until you save.
 
 - Every edit is checked against the preset first, and read back after.
 - A save names the preset it replaces, and is refused when the slot holds
@@ -54,45 +82,34 @@ Edits are live and unsaved until `save_preset`.
   up the processing and refuses to send one.
 - Blocks are only added, replaced or removed in the base scene. The unit can
   lose such an edit when it is saved from another scene.
-- After an edit the unit refused or did not confirm, saving is refused until the
-  preset is loaded again.
+- After an edit to the blocks or scenes that the unit refused or did not
+  confirm, saving is refused until the preset is loaded again.
 
-The unit does not limit setting values, and neither does bintmp. Turn down
-before trying big changes.
+**Turn down before big changes.** The unit does not limit setting values, and
+neither does bintmp. A wrong value can be very loud.
 
-## First connection
+The unit takes one editor at a time. Quit Pro Control before using bintmp.
+bintmp lets go of the unit after a minute without a call, or when asked to.
 
-1. Back up the unit with Pro Control, then quit it.
-2. `bintmp check` connects, prints what the unit says and changes nothing.
-   Compare it with the screen.
-3. Read a preset, load another one, and change a scene.
-4. Change a setting you can hear, then load the preset again to discard it.
-5. Add, replace and remove a block on a preset you do not mind losing.
-6. Save it to an empty slot. Then save over that slot, clear it, and import the
-   backup.
-7. Press a footswitch and open the tuner with `use_control`.
+## More
 
-## Development
+- [Setting up a client](docs/clients.md), and troubleshooting
+- [Tools](docs/tools.md)
+- [On a real unit](docs/hardware.md): what has been tested, firmware, backups
+- [Contributing](CONTRIBUTING.md)
+- [Security](SECURITY.md)
+- [Changes](CHANGELOG.md)
 
-```sh
-cargo test
-cargo clippy --all-targets -- -D warnings
-scripts/check-firmware.py path/to/ToneMasterPro_x.y.z.img   # when Fender releases one
-scripts/import-catalog.py path/to/tmp-companion   # when TMP Companion covers it
-```
+## Credits and licence
 
-`check-firmware.py` needs `unsquashfs` (`brew install squashfs`). It lists what
-differs between the image and bintmp. When nothing does, add the version to
-`firmware` in `crates/bintmp-core/data/limits.json`. It cannot see the rules
-compiled into the unit's programs, such as how many cabinets a preset can hold.
-`import-catalog.py` starts that list again from TMP Companion's version.
-
-`crates/bintmp-core` holds the protocol, the presets and the simulator.
-`crates/bintmp` is the MCP server.
-
-## Credits
+bintmp is under the [MIT licence](LICENSE).
 
 The protocol, the block catalog and the limits come from
 [TMP Companion](https://github.com/pcavadas/tmp-companion) by Pedro Cavadas,
-under the MIT licence. See [NOTICE](NOTICE). bintmp is not made or endorsed by
-Fender.
+also under the MIT licence. It is a desktop app that levels presets, copies
+blocks between them and edits songs and setlists, and is well worth a look. See
+[NOTICE](NOTICE).
+
+Fender and Tone Master Pro are trademarks of Fender Musical Instruments
+Corporation. Those and the other product names here are used only to say what
+works with what, and what a block is modelled on.
