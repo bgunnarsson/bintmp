@@ -43,6 +43,9 @@ impl Bank {
     }
 }
 
+/// The tab a preset is loaded on when a song plays it.
+const SONGS: u64 = 5;
+
 pub(crate) fn message(top: u32, inner: u32, fields: Message) -> Vec<u8> {
     Message::new()
         .message(top, Message::new().message(inner, fields))
@@ -282,7 +285,11 @@ impl Event {
                 json: fields.bytes(3)?.to_vec(),
             },
             11 => Event::PresetLoaded {
-                bank: Bank::from_wire(fields.uint(1)),
+                bank: match fields.uint(1) {
+                    // A song plays a user preset.
+                    SONGS => Some(Bank::User),
+                    tab => Bank::from_wire(tab),
+                },
                 slot: fields.uint(6) as u32,
             },
             22 => Event::PresetInfo {
@@ -341,6 +348,22 @@ mod tests {
     fn base_scene_and_scene_zero_are_both_spelled_out() {
         assert_eq!(hex(&load_scene(0)), "1205aa06020800");
         assert_eq!(hex(&load_scene(BASE_SCENE)), "1205aa06020808");
+    }
+
+    #[test]
+    fn a_song_plays_a_user_preset() {
+        let loaded = Message::new()
+            .uint(1, SONGS)
+            .uint(4, 2)
+            .uint(5, 1)
+            .uint(6, 20);
+        assert_eq!(
+            Event::decode(&message(PRESET, 11, loaded)),
+            Some(Event::PresetLoaded {
+                bank: Some(Bank::User),
+                slot: 20
+            })
+        );
     }
 
     #[test]

@@ -66,13 +66,14 @@ impl Session {
         }
         session.send(&message::working_copy())?;
         // The preset has to be taken in here, or the next read would be given it as its own.
-        let mut playing = false;
+        let (mut playing, mut located) = (false, false);
         session.wait("the opening requests", |event, state| {
             playing |= matches!(event, Event::WorkingCopy(_));
+            located |= matches!(event, Event::PresetLoaded { .. });
             let ready = playing
                 && state.user.is_some()
                 && state.factory.is_some()
-                && state.loaded.is_some()
+                && located
                 && state.dirty.is_some();
             ready.then_some(())
         })?;
