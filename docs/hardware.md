@@ -51,10 +51,13 @@ one.
 
 ## Computers
 
-macOS is the only system bintmp has been run on with a unit. The code builds on
-Linux and its tests run there, but it has never been connected from one. On
-macOS bintmp takes the unit for itself, which keeps Pro Control out while it
-works. Other systems may not do that.
+macOS is the only system bintmp has been run on with a unit. On Windows and
+Linux it is built and tested against the simulated one, and follows what TMP
+Companion measured on units there.
+
+On macOS bintmp takes the unit for itself, which keeps Pro Control out while it
+works. On Windows it will not start beside an app that holds the unit, but an
+app opened later may get in. Keep Pro Control closed there.
 
 ## Getting a preset back
 

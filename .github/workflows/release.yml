@@ -118,7 +118,8 @@ jobs:
               needs=$(objdump -p bintmp/bintmp | awk '/NEEDED/ { print $2 }')
               allowed='^(libc|libm|libgcc_s|libudev|libasound|ld-linux-x86-64)\.so' ;;
             windows)
-              needs=$(strings -a bintmp/bintmp.exe | grep -iE '^(vcruntime|msvcp|ucrtbase|api-ms-win-crt)[^ ]*\.dll$' || true)
+              grep -aqi 'kernel32\.dll' bintmp/bintmp.exe
+              needs=$(grep -aoiE '(vcruntime|msvcp|ucrtbase|api-ms-win-crt)[a-z0-9_-]*\.dll' bintmp/bintmp.exe || true)
               allowed='^$' ;;
           esac
           echo "$needs"

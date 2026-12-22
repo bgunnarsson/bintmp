@@ -33,10 +33,13 @@ For the maintainer.
    git push origin main v0.1.0
    ```
 
-The tag builds archives for both kinds of Mac and publishes them with checksums.
+The tag builds one download each for Mac, Windows and Linux, starts each on its
+own system, and publishes them with checksums. The README links to the latest
+ones by name, so do not rename them.
 It is refused when the tag, `Cargo.toml` and the changelog disagree, or when a
 library has a licence that `about.toml` does not list.
 
-The programs are not signed or notarized, so macOS blocks one that was
-downloaded with a browser. That is why the README installs from source.
-Mention it in the README if the archives become the main way in.
+The programs are not signed. macOS blocks one that was downloaded with a
+browser, which is why the README downloads it in Terminal, and Windows can warn
+about one that is opened by hand. Signing for the Mac takes a paid Apple
+Developer account.

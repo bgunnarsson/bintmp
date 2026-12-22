@@ -19,6 +19,8 @@ cargo fmt --all --check
 cargo clippy --all-targets -- -D warnings
 ```
 
+`cargo install --locked --path crates/bintmp` puts it in `~/.cargo/bin`.
+
 The tests use a simulated unit and need no hardware. CI runs the same commands.
 
 ## Where things are

@@ -18,36 +18,67 @@ connects to nothing else.
 
 **This is early software.** It has been used on one unit, with firmware 1.8.87
 and a Mac. Reading, editing, saving and clearing presets work there. Everything
-else, scenes and footswitches included, has only run against a simulated unit. [What has been tested](docs/hardware.md#what-has-been-tested)
-has the whole list. Back up the unit with Pro Control before you start.
+else, scenes and footswitches included, has only run against a simulated unit,
+and nobody has tried it with a unit on Windows or Linux yet.
+[What has been tested](docs/hardware.md#what-has-been-tested) has the whole list. Back up the unit with Pro Control before you start.
 
 bintmp is not made, endorsed or supported by Fender.
 
 ## Install
 
-You need a Mac, a Tone Master Pro, a USB cable and
-[Rust](https://rustup.rs) 1.90 or newer.
+bintmp is one program, and there is nothing to install beside it. You need a
+Tone Master Pro, a USB cable, and one of these:
+
+| | Download | Works on |
+| --- | --- | --- |
+| Mac | [bintmp-macos.zip](https://github.com/bgunnarsson/bintmp/releases/latest/download/bintmp-macos.zip) | Apple silicon and Intel |
+| Windows | [bintmp-windows.zip](https://github.com/bgunnarsson/bintmp/releases/latest/download/bintmp-windows.zip) | 64-bit Windows 10 and 11 |
+| Linux | [bintmp-linux.tar.gz](https://github.com/bgunnarsson/bintmp/releases/latest/download/bintmp-linux.tar.gz) | 64-bit Intel and AMD, Ubuntu 22.04, Debian 12 or newer |
+
+The commands below download it and put it in a `bintmp` folder in your home
+folder.
+
+**Mac**, in Terminal. macOS blocks bintmp when a browser downloaded it, because
+it is not signed by Apple. This way it does not.
 
 ```sh
-cargo install --locked --git https://github.com/bgunnarsson/bintmp bintmp
+cd ~
+curl -fLO https://github.com/bgunnarsson/bintmp/releases/latest/download/bintmp-macos.zip
+unzip -o bintmp-macos.zip
+```
+
+**Windows**, in PowerShell:
+
+```powershell
+cd ~
+curl.exe -fLO https://github.com/bgunnarsson/bintmp/releases/latest/download/bintmp-windows.zip
+tar -xf bintmp-windows.zip
+```
+
+**Linux**. It also needs [one rule](docs/clients.md#on-linux) before it can use
+the unit.
+
+```sh
+cd ~
+curl -fL https://github.com/bgunnarsson/bintmp/releases/latest/download/bintmp-linux.tar.gz | tar -xz
 ```
 
 Quit Pro Control, then see that bintmp can reach the unit. This changes nothing:
 
 ```sh
-bintmp check
+~/bintmp/bintmp check
 ```
 
 Then add it to your client. For Claude Code:
 
 ```sh
-claude mcp add --scope user bintmp -- ~/.cargo/bin/bintmp
+claude mcp add --scope user bintmp -- ~/bintmp/bintmp
 ```
 
 [Setting up a client](docs/clients.md) covers Claude Desktop, Codex, opencode
 and others, and what to do when it does not connect.
 
-No unit at hand? `bintmp --simulate` serves one that is not there.
+No unit at hand? `~/bintmp/bintmp --simulate` serves one that is not there.
 
 ## What it can do
 

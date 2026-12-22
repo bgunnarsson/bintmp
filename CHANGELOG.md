@@ -13,4 +13,5 @@ The first version.
   unit's settings, and use its controls over MIDI.
 - `bintmp check` connects to a unit and changes nothing.
 - `bintmp --simulate` serves a simulated unit.
+- One program each for Mac, Windows and Linux, with nothing to install beside it.
 - Firmware 1.8.58 and 1.8.87 are known.
