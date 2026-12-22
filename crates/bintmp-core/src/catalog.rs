@@ -25,7 +25,7 @@ pub struct Model {
 #[derive(Deserialize)]
 #[serde(rename_all = "camelCase")]
 struct Limits {
-    firmware: String,
+    firmware: Vec<String>,
     budget: f64,
     unknown_cost: f64,
     cost: HashMap<String, f64>,
@@ -61,8 +61,8 @@ pub fn model(id: &str) -> Option<&'static Model> {
     MODELS.iter().find(|m| m.id == id)
 }
 
-/// The firmware the catalog and the limits were read from.
-pub fn firmware() -> &'static str {
+/// The firmware versions the catalog and the limits are right for, oldest first.
+pub fn firmware() -> &'static [String] {
     &LIMITS.firmware
 }
 

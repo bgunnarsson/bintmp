@@ -1,5 +1,8 @@
 {
- "firmware": "1.8.58",
+ "firmware": [
+  "1.8.58",
+  "1.8.87"
+ ],
  "budget": 76.5,
  "unknownCost": 20,
  "cost": {

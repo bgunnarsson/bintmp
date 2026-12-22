@@ -291,10 +291,11 @@ impl Server {
                 "slot": state.loaded.map(|l| l.slot),
                 "unsaved_edits": state.dirty,
             });
-            if state.firmware.as_deref() != Some(catalog::firmware()) {
+            let known = catalog::firmware();
+            if !state.firmware.as_ref().is_some_and(|f| known.contains(f)) {
                 status["warning"] = json!(format!(
-                    "bintmp was written for firmware {}. On another one, model ids, limits and messages can differ.",
-                    catalog::firmware()
+                    "bintmp knows firmware {}. On another one, model ids, limits and messages can differ.",
+                    known.join(" and ")
                 ));
             }
             if simulated {

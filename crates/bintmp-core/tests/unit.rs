@@ -71,7 +71,7 @@ fn it_connects_and_lists() {
             Ok((state.firmware.clone(), state.loaded))
         })
         .unwrap();
-    assert_eq!(firmware.as_deref(), Some("1.8.58"));
+    assert_eq!(firmware.as_deref(), Some("1.8.87"));
     assert_eq!(loaded, Some(user(1)));
     let names = rig.run(|u| u.list(Bank::User)).unwrap();
     assert_eq!(

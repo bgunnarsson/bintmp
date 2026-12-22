@@ -1,8 +1,9 @@
 //! A unit that is not there, to build and test against.
 //!
-//! It follows what TMP Companion wrote down about firmware 1.8.58, traps included: it
-//! forgets a silent host, skips a load it thinks is redundant, and goes down for good on
-//! an insert the real one would crash on. It is only as right as those notes.
+//! It follows what TMP Companion wrote down about firmware 1.8.58, traps included, and
+//! reports the newest version the catalog is right for. It forgets a silent host, skips a
+//! load it thinks is redundant, and goes down for good on an insert the real one would
+//! crash on. It is only as right as those notes.
 
 use std::{
     collections::VecDeque,
@@ -184,7 +185,8 @@ impl Unit {
         let top = Fields::parse(body)?;
         if let Some(settings) = top.message(SETTINGS) {
             if settings.message(1).is_some() {
-                let version = Message::new().string(1, catalog::firmware());
+                let newest = catalog::firmware().last()?;
+                let version = Message::new().string(1, newest);
                 return Some(vec![message(SETTINGS, 2, version)]);
             }
             if settings.message(47).is_some() {

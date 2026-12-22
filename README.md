@@ -9,6 +9,10 @@ unit, which behaves the way
 1.8.58. Remove this paragraph when the list under
 [First connection](#first-connection) has passed.
 
+It knows firmware 1.8.58 and 1.8.87, and `status` warns on any other. For 1.8.87
+the block costs, the blocks and the USB messages were compared with Fender's
+image and are the same. How that version behaves has not been tested.
+
 ## Install
 
 With Rust 1.90 or newer:

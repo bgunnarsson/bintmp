@@ -39,7 +39,7 @@ for block in guide["blocks"]:
     )
 
 limits = {
-    "firmware": cpu["firmware"],
+    "firmware": [cpu["firmware"]],
     "budget": cpu["budget"],
     "unknownCost": cpu["unknownCost"],
     "cost": costs,
