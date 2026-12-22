@@ -2,11 +2,13 @@
 //! kept alive, and what a preset holds.
 
 pub mod catalog;
+pub mod commands;
 pub mod device;
 pub mod error;
 pub mod message;
 pub mod midi;
 pub mod preset;
+pub mod protocol;
 pub mod session;
 pub mod sim;
 pub mod transport;

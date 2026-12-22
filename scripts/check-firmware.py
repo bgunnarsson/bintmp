@@ -1,10 +1,10 @@
 #!/usr/bin/env python3
 """Compare a Tone Master Pro firmware image with what bintmp was written for.
 
-    scripts/check-firmware.py path/to/ToneMasterPro_x.y.z.img
+    scripts/check-firmware.py path/to/ToneMasterPro_x.y.z.img [--update-messages]
 
-Needs unsquashfs (`brew install squashfs`). Reads the image and changes nothing. Exits
-with 1 when something differs.
+Needs unsquashfs (`brew install squashfs`). Reads the image and changes nothing, unless
+told to write the messages it found to protocol.json. Exits with 1 when something differs.
 
 It cannot see the rules that are compiled into the unit's programs: the block count
 limits, the cost of an unlisted block, and how the unit behaves.
@@ -19,6 +19,7 @@ import tarfile
 import tempfile
 
 DATA = pathlib.Path(__file__).parent.parent / "crates" / "bintmp-core" / "data"
+PROTOCOL = DATA / "protocol.json"
 
 VERSION = "./fender/current/release-version"
 SERVER = "./home/root/tm-stomp-server"
@@ -28,82 +29,17 @@ PROFILE = "./home/root/tm-stomp-product-profile/product_profile.json"
 UNPROFILED = {"ACD_UserIRTMS", "ACD_FxLoop1", "ACD_FxLoop2"}
 CABINET_CATEGORIES = {"combos", "halfstacks", "bassAmps", "cabinets"}
 
-# Every field message.rs writes or reads: number, name and type.
-MESSAGES = {
-    "FenderMessageTMS": "2 presetMessage PresetMessage, 3 settingsMessage SettingsMessage, "
-    "4 connectionMessage ConnectionMessage, 10 batchStatus int32, "
-    "13 userIRMessage UserIRMessage",
-    "ConnectionMessage": "1 connectionRequest ConnectionRequest, "
-    "2 connectionResponse ConnectionResponse, 3 connectionError ConnectionError, "
-    "4 connectionHeartbeat ConnectionHeartbeat",
-    "ConnectionRequest": "1 dummy bool",
-    "ConnectionError": "1 errorEnum int32",
-    "ConnectionHeartbeat": "1 dummy bool",
-    "SettingsMessage": "1 currentFwRequest CurrentFwRequest, "
-    "2 currentFwResponse CurrentFwResponse, 12 tapTempoBpm TapTempoBpm, "
-    "47 footswitchSettingsRequest EmptyRequestMessage, "
-    "48 footswitchSettingsResponse FootswitchSettings, "
-    "66 currentBPMRequest CurrentBPMRequest",
-    "CurrentFwRequest": "1 dummy bool",
-    "CurrentFwResponse": "1 data string",
-    "TapTempoBpm": "1 value float, 2 originatorId uint32",
-    "EmptyRequestMessage": "1 dummy bool",
-    "FootswitchSettings": "12 sceneChangeBehavior SceneChangeBehavior",
-    "CurrentBPMRequest": "1 dummy bool",
-    "UserIRMessage": "2 userIRListRequest UserIRListRequest",
-    "UserIRListRequest": "1 dummy bool",
-    "PresetMessage": "1 currentPresetInfoRequest CurrentPresetInfoRequest, "
-    "2 currentPresetDataRequest CurrentPresetDataRequest, "
-    "3 currentPresetDataChanged CurrentPresetDataChanged, "
-    "4 presetListRequest PresetListRequest, 5 presetListResponse PresetListResponse, "
-    "6 favoriteListRequest FavoriteListRequest, 8 presetDataRequest PresetDataRequest, "
-    "9 presetDataChanged PresetDataChanged, 10 loadPreset LoadPreset, "
-    "11 presetLoaded PresetLoaded, 12 changeParameter ChangeParameter, "
-    "13 renameCurrentPreset RenameCurrentPreset, 14 saveCurrentPreset SaveCurrentPreset, "
-    "15 clearUserPreset ClearUserPreset, "
-    "22 currentPresetInfoChanged CurrentPresetInfoChanged, 25 presetChanged PresetChanged, "
-    "33 nodeInserted NodeInserted, 34 insertNode InsertNode, 35 removeNode RemoveNode, "
-    "36 nodeRemoved NodeRemoved, 39 replaceNode ReplaceNode, 40 nodeReplaced NodeReplaced, "
-    "41 productProfileRequest ProductProfileRequest, 53 presetError PresetErrorMessage, "
-    "76 setPresetLevel SetPresetLevel, 101 loadScene LoadScene, "
-    "102 sceneLoaded SceneLoaded, 103 createScene CreateScene, "
-    "104 sceneCreated SceneCreated, 107 setNodeSceneEdit SetNodeSceneEdit, "
-    "108 nodeSceneEditSet NodeSceneEditSet, 117 importPresetRequest ImportPresetRequest",
-    "CurrentPresetInfoRequest": "1 dummy bool",
-    "CurrentPresetDataRequest": "1 dummy bool",
-    "CurrentPresetDataChanged": "1 presetJson bytes",
-    "PresetListRequest": "1 listEnum uint32",
-    "PresetListResponse": "1 listEnum uint32, 2 record PresetListRecord",
-    "PresetListRecord": "1 displayName string",
-    "FavoriteListRequest": "1 dummy bool",
-    "PresetDataRequest": "1 listEnum uint32, 2 presetSlot uint32",
-    "PresetDataChanged": "2 presetSlot uint32, 3 presetJson string",
-    "LoadPreset": "1 tabEnum uint32, 6 presetSlot uint32",
-    "PresetLoaded": "1 tabEnum uint32, 6 presetSlot uint32",
-    "ChangeParameter": "1 groupId string, 2 nodeId string, 3 parameterId string, "
-    "5 floatVal float, 6 stringVal string, 7 boolVal bool",
-    "RenameCurrentPreset": "1 displayName string",
-    "SaveCurrentPreset": "1 userSlot uint32",
-    "ClearUserPreset": "1 userSlot uint32",
-    "CurrentPresetInfoChanged": "1 displayName string, 2 isDirty bool",
-    "InsertNode": "1 groupId string, 2 nodeIdInsertLocation string, 3 fenderId string",
-    "RemoveNode": "1 destGroup string, 2 nodeToRemove string",
-    "ReplaceNode": "1 destGroup string, 2 nodeIdToReplace string, 3 fenderId string",
-    "ProductProfileRequest": "1 request bool",
-    "PresetErrorMessage": "1 error uint32",
-    "SetPresetLevel": "1 presetLevel float",
-    "LoadScene": "1 sceneSlot uint32",
-    "SceneLoaded": "1 sceneSlot uint32",
-    "CreateScene": "1 sceneName string",
-    "SetNodeSceneEdit": "1 nodeId string, 2 groupId string, 3 sceneEditEnable bool",
-    "ImportPresetRequest": "1 presetJson bytes",
-}
-
 # FieldDescriptorProto.Type
 TYPES = {
     1: "double", 2: "float", 3: "int64", 4: "uint64", 5: "int32", 8: "bool",
     9: "string", 12: "bytes", 13: "uint32", 17: "sint32",
 }  # fmt: skip
+
+
+REPEATED = 3
+
+# The message every other one travels in.
+ROOT = "FenderMessageTMS"
 
 
 def read_image(image):
@@ -163,6 +99,8 @@ def collect(message, into):
                 kind = described[6].decode().rsplit(".", 1)[-1]
             else:
                 kind = TYPES.get(described[5], str(described[5]))
+            if described[4] == REPEATED:
+                kind += "[]"
             declared[described[3]] = f"{described[1].decode()} {kind}"
         elif field == 3:
             collect(value, into)
@@ -195,6 +133,19 @@ def messages(server):
     return found
 
 
+def protocol(server):
+    """The messages that can travel, by name: field number to name and type."""
+    declared = messages(server)
+    reached, queue = {}, [ROOT]
+    while queue:
+        name = queue.pop()
+        if name in reached or name not in declared:
+            continue
+        reached[name] = {str(n): f for n, f in sorted(declared[name].items())}
+        queue += [f.split(" ")[1].removesuffix("[]") for f in reached[name].values()]
+    return dict(sorted(reached.items()))
+
+
 def costs(server):
     start = server.index(b'{"productId": "tmStomp"')
     table = json.loads(server[start : server.index(b"\0", start)])
@@ -216,16 +167,12 @@ def compare(server, profile):
         if ours != theirs:
             yield f"cost of {model}: {ours} is now {theirs}"
 
-    declared = messages(server)
-    for name, expected in MESSAGES.items():
-        if name not in declared:
-            yield f"message {name}: not found"
-            continue
-        for row in expected.split(", "):
-            number, field = row.split(" ", 1)
-            theirs = declared[name].get(int(number))
-            if theirs != field:
-                yield f"message {name} field {number}: {field} is now {theirs}"
+    ours, theirs = json.loads(PROTOCOL.read_text()), protocol(server)
+    for name in sorted(ours.keys() | theirs.keys()):
+        old, new = ours.get(name, {}), theirs.get(name, {})
+        for number in sorted(old.keys() | new.keys(), key=int):
+            if old.get(number) != new.get(number):
+                yield f"message {name} field {number}: {old.get(number)} is now {new.get(number)}"
 
     offered, cabinets = set(), set()
     for category in profile["effectCategories"]:
@@ -254,9 +201,13 @@ def compare(server, profile):
 
 
 def main():
-    if len(sys.argv) != 2:
+    update = sys.argv[2:] == ["--update-messages"]
+    if len(sys.argv) != 2 and not update:
         sys.exit(__doc__)
     files = read_image(sys.argv[1])
+    if update:
+        rows = (f"{json.dumps(n)}: {json.dumps(f)}" for n, f in protocol(files[SERVER]).items())
+        PROTOCOL.write_text("{\n" + ",\n".join(rows) + "\n}\n")
     version = files[VERSION].decode().strip()
     differences = list(compare(files[SERVER], json.loads(files[PROFILE])))
     for difference in differences:
