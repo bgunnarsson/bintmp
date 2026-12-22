@@ -1,0 +1,46 @@
+name: I tried it on my unit
+description: What worked and what did not. Good news is useful too.
+labels: [tested]
+body:
+  - type: input
+    id: firmware
+    attributes:
+      label: Firmware on the unit
+      placeholder: 1.8.87
+    validations:
+      required: true
+  - type: input
+    id: version
+    attributes:
+      label: bintmp version
+      description: From `bintmp --version`.
+    validations:
+      required: true
+  - type: input
+    id: system
+    attributes:
+      label: Computer and MCP client
+      placeholder: macOS 27 on Apple silicon, Claude Code
+    validations:
+      required: true
+  - type: checkboxes
+    id: worked
+    attributes:
+      label: What worked
+      options:
+        - label: "`bintmp check`"
+        - label: Reading and loading presets
+        - label: Changing settings
+        - label: Adding and removing blocks
+        - label: Replacing a block
+        - label: Changing scene
+        - label: Creating a scene, and giving a block its own settings in it
+        - label: Tempo
+        - label: Saving, and saving over a preset
+        - label: Clearing a preset
+        - label: Importing a preset
+        - label: Footswitches, tuner or looper with `use_control`
+  - type: textarea
+    id: notes
+    attributes:
+      label: What did not, or was odd
