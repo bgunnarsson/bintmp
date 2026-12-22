@@ -1,0 +1,2810 @@
+[
+ {
+  "id": "ACD_TweedDeluxeCabIR",
+  "name": "FENDER '57 DELUXE",
+  "models": "Fender '57 Deluxe (5E3 tweed)",
+  "category": "Combo Amps",
+  "type": null,
+  "available": true
+ },
+ {
+  "id": "ACD_TweedDeluxe",
+  "name": "FENDER '57 DELUXE",
+  "models": "Fender '57 Deluxe (5E3 tweed)",
+  "category": "Amp Heads",
+  "type": null,
+  "available": true
+ },
+ {
+  "id": "ACD_TM59BassmanCabIR",
+  "name": "FENDER '59 BASSMAN",
+  "models": "Fender '59 Bassman (tweed 4x10) — 5F6-A circuit",
+  "category": "Combo Amps",
+  "type": null,
+  "available": true
+ },
+ {
+  "id": "ACD_TM59Bassman",
+  "name": "FENDER '59 BASSMAN",
+  "models": "Fender '59 Bassman (tweed 4x10) — 5F6-A circuit",
+  "category": "Amp Heads",
+  "type": null,
+  "available": true
+ },
+ {
+  "id": "ACD_TMCust59BassmanCabIR",
+  "name": "FENDER '59 BASSMAN CUSTOM",
+  "models": "Fender '59 Bassman (modified, Celestion Greenbacks) — 5F6-A circuit",
+  "category": "Combo Amps",
+  "type": null,
+  "available": true
+ },
+ {
+  "id": "ACD_TMCust59Bassman",
+  "name": "FENDER '59 BASSMAN CUSTOM",
+  "models": "Fender '59 Bassman (modified, Celestion Greenbacks) — 5F6-A circuit",
+  "category": "Amp Heads",
+  "type": null,
+  "available": true
+ },
+ {
+  "id": "ACD_Princeton6G2CabIR",
+  "name": "FENDER '62 PRINCETON",
+  "models": "Fender '62 Princeton (brownface 6G2)",
+  "category": "Combo Amps",
+  "type": null,
+  "available": true
+ },
+ {
+  "id": "ACD_Princeton6G2",
+  "name": "FENDER '62 PRINCETON",
+  "models": "Fender '62 Princeton (brownface 6G2)",
+  "category": "Amp Heads",
+  "type": null,
+  "available": true
+ },
+ {
+  "id": "ACD_PrincetonReverb65NoFxCabIR",
+  "name": "FENDER '65 PRINCETON REVERB",
+  "models": "Fender '65 Princeton Reverb (blackface) — AA1164 circuit",
+  "category": "Combo Amps",
+  "type": null,
+  "available": true
+ },
+ {
+  "id": "ACD_PrincetonReverb65NoFx",
+  "name": "FENDER '65 PRINCETON REVERB",
+  "models": "Fender '65 Princeton Reverb (blackface) — AA1164 circuit",
+  "category": "Amp Heads",
+  "type": null,
+  "available": true
+ },
+ {
+  "id": "ACD_DeluxeReverb65NoFxCabIR",
+  "name": "FENDER '65 DELUXE REVERB",
+  "models": "Fender '65 Deluxe Reverb (blackface) — AB763 circuit",
+  "category": "Combo Amps",
+  "type": null,
+  "available": true
+ },
+ {
+  "id": "ACD_DeluxeReverb65NoFx",
+  "name": "FENDER '65 DELUXE REVERB",
+  "models": "Fender '65 Deluxe Reverb (blackface) — AB763 circuit",
+  "category": "Amp Heads",
+  "type": null,
+  "available": true
+ },
+ {
+  "id": "ACD_DeluxeReverb65BlondeVibratoNoFxCabIR",
+  "name": "FENDER '65 DELUXE REVERB BLONDE NBC",
+  "models": "Fender '65 Deluxe Reverb (blonde, no bright cap) — AB763 circuit",
+  "category": "Combo Amps",
+  "type": null,
+  "available": true
+ },
+ {
+  "id": "ACD_DeluxeReverb65BlondeVibratoNoFx",
+  "name": "FENDER '65 DELUXE REVERB BLONDE NBC",
+  "models": "Fender '65 Deluxe Reverb (blonde, no bright cap) — AB763 circuit",
+  "category": "Amp Heads",
+  "type": null,
+  "available": true
+ },
+ {
+  "id": "ACD_TMSuperReverbNoFxCabIR",
+  "name": "FENDER '65 SUPER REVERB",
+  "models": "Fender '65 Super Reverb (blackface 4x10) — AB763 circuit",
+  "category": "Combo Amps",
+  "type": null,
+  "available": true
+ },
+ {
+  "id": "ACD_TMSuperReverbNoFx",
+  "name": "FENDER '65 SUPER REVERB",
+  "models": "Fender '65 Super Reverb (blackface 4x10) — AB763 circuit",
+  "category": "Amp Heads",
+  "type": null,
+  "available": true
+ },
+ {
+  "id": "ACD_TwinReverb65NoFxCabIR",
+  "name": "FENDER '65 TWIN REVERB",
+  "models": "Fender '65 Twin Reverb (blackface) — AB763 circuit",
+  "category": "Combo Amps",
+  "type": null,
+  "available": true
+ },
+ {
+  "id": "ACD_TwinReverb65NoFx",
+  "name": "FENDER '65 TWIN REVERB",
+  "models": "Fender '65 Twin Reverb (blackface) — AB763 circuit",
+  "category": "Amp Heads",
+  "type": null,
+  "available": true
+ },
+ {
+  "id": "ACD_TwinReverb65BlondeNoFxCabIR",
+  "name": "FENDER '65 TWIN REVERB BLONDE",
+  "models": "Fender '65 Twin Reverb (blonde, Celestion G12-65 Creamback) — AB763 circuit",
+  "category": "Combo Amps",
+  "type": null,
+  "available": true
+ },
+ {
+  "id": "ACD_TwinReverb65BlondeNoFx",
+  "name": "FENDER '65 TWIN REVERB BLONDE",
+  "models": "Fender '65 Twin Reverb (blonde, Celestion G12-65 Creamback) — AB763 circuit",
+  "category": "Amp Heads",
+  "type": null,
+  "available": true
+ },
+ {
+  "id": "ACD_Bassbreaker15CabIR",
+  "name": "FENDER BASSBREAKER",
+  "models": "Fender Bassbreaker 15",
+  "category": "Combo Amps",
+  "type": null,
+  "available": true
+ },
+ {
+  "id": "ACD_Bassbreaker15",
+  "name": "FENDER BASSBREAKER",
+  "models": "Fender Bassbreaker 15",
+  "category": "Amp Heads",
+  "type": null,
+  "available": true
+ },
+ {
+  "id": "ACD_BluesJrIVCabIR",
+  "name": "FENDER BLUES JUNIOR",
+  "models": "Fender Blues Junior IV",
+  "category": "Combo Amps",
+  "type": null,
+  "available": true
+ },
+ {
+  "id": "ACD_BluesJrIV",
+  "name": "FENDER BLUES JUNIOR",
+  "models": "Fender Blues Junior IV",
+  "category": "Amp Heads",
+  "type": null,
+  "available": true
+ },
+ {
+  "id": "ACD_BluesJrIVLTDCabIR",
+  "name": "FENDER BLUES JUNIOR LTD",
+  "models": "Fender Blues Junior IV LTD (Jensen C12N)",
+  "category": "Combo Amps",
+  "type": null,
+  "available": true
+ },
+ {
+  "id": "ACD_BluesJrIVLTD",
+  "name": "FENDER BLUES JUNIOR LTD",
+  "models": "Fender Blues Junior IV LTD (Jensen C12N)",
+  "category": "Amp Heads",
+  "type": null,
+  "available": true
+ },
+ {
+  "id": "ACD_VibroKingCabIR",
+  "name": "FENDER VIBRO-KING",
+  "models": "Fender Vibro-King",
+  "category": "Combo Amps",
+  "type": null,
+  "available": true
+ },
+ {
+  "id": "ACD_VibroKing",
+  "name": "FENDER VIBRO-KING",
+  "models": "Fender Vibro-King",
+  "category": "Amp Heads",
+  "type": null,
+  "available": true
+ },
+ {
+  "id": "ACD_JTM45TremComboCabIR",
+  "name": "BRIT BREAKER",
+  "models": "Marshall JTM45 'Bluesbreaker' combo (1962)",
+  "category": "Combo Amps",
+  "type": null,
+  "available": true
+ },
+ {
+  "id": "ACD_JTM45TremCombo",
+  "name": "BRIT BREAKER",
+  "models": "Marshall JTM45 'Bluesbreaker' combo (1962)",
+  "category": "Amp Heads",
+  "type": null,
+  "available": true
+ },
+ {
+  "id": "ACD_AC30BrilliantCabIR",
+  "name": "UK 30 BRILLIANT",
+  "models": "Vox AC30 (Brilliant / Top Boost channel)",
+  "category": "Combo Amps",
+  "type": null,
+  "available": true
+ },
+ {
+  "id": "ACD_AC30Brilliant",
+  "name": "UK 30 BRILLIANT",
+  "models": "Vox AC30 (Brilliant / Top Boost channel)",
+  "category": "Amp Heads",
+  "type": null,
+  "available": true
+ },
+ {
+  "id": "ACD_AC30NormalCabIR",
+  "name": "UK 30 NORMAL",
+  "models": "Vox AC30 (Normal channel)",
+  "category": "Combo Amps",
+  "type": null,
+  "available": true
+ },
+ {
+  "id": "ACD_AC30Normal",
+  "name": "UK 30 NORMAL",
+  "models": "Vox AC30 (Normal channel)",
+  "category": "Amp Heads",
+  "type": null,
+  "available": true
+ },
+ {
+  "id": "ACD_MarkIICClassACabIR",
+  "name": "MARKSMAN CH1",
+  "models": "Mesa/Boogie Mark IIC+ (clean channel)",
+  "category": "Combo Amps",
+  "type": null,
+  "available": true
+ },
+ {
+  "id": "ACD_MarkIICClassA",
+  "name": "MARKSMAN CH1",
+  "models": "Mesa/Boogie Mark IIC+ (clean channel)",
+  "category": "Amp Heads",
+  "type": null,
+  "available": true
+ },
+ {
+  "id": "ACD_JC120CabIR",
+  "name": "JC CLEAN",
+  "models": "Roland JC-120 Jazz Chorus (clean channel)",
+  "category": "Combo Amps",
+  "type": null,
+  "available": true
+ },
+ {
+  "id": "ACD_JC120",
+  "name": "JC CLEAN",
+  "models": "Roland JC-120 Jazz Chorus (clean channel)",
+  "category": "Amp Heads",
+  "type": null,
+  "available": true
+ },
+ {
+  "id": "ACD_Bassbreaker15HighCabIR",
+  "name": "FENDER BASSBREAKER HIGH",
+  "models": "Fender Bassbreaker 15 (high-gain voicing)",
+  "category": "Half Stacks",
+  "type": null,
+  "available": true
+ },
+ {
+  "id": "ACD_Bassbreaker15High",
+  "name": "FENDER BASSBREAKER HIGH",
+  "models": "Fender Bassbreaker 15 (high-gain voicing)",
+  "category": "Amp Heads",
+  "type": null,
+  "available": true
+ },
+ {
+  "id": "ACD_JTM45HeadCabIR",
+  "name": "BRITISH 45",
+  "models": "Marshall JTM45 head",
+  "category": "Half Stacks",
+  "type": null,
+  "available": true
+ },
+ {
+  "id": "ACD_JTM45Head",
+  "name": "BRITISH 45",
+  "models": "Marshall JTM45 head",
+  "category": "Amp Heads",
+  "type": null,
+  "available": true
+ },
+ {
+  "id": "ACD_MarshallPlexiCabIR",
+  "name": "BRITISH PLEXI",
+  "models": "Marshall 1959 Super Lead 100 ('Plexi')",
+  "category": "Half Stacks",
+  "type": null,
+  "available": true
+ },
+ {
+  "id": "ACD_MarshallPlexi",
+  "name": "BRITISH PLEXI",
+  "models": "Marshall 1959 Super Lead 100 ('Plexi')",
+  "category": "Amp Heads",
+  "type": null,
+  "available": true
+ },
+ {
+  "id": "ACD_JCM800TMSCabIR",
+  "name": "BRITISH 800",
+  "models": "Marshall JCM800 2204 (50W)",
+  "category": "Half Stacks",
+  "type": null,
+  "available": true
+ },
+ {
+  "id": "ACD_JCM800TMS",
+  "name": "BRITISH 800",
+  "models": "Marshall JCM800 2204 (50W)",
+  "category": "Amp Heads",
+  "type": null,
+  "available": true
+ },
+ {
+  "id": "ACD_JubileeCabIR",
+  "name": "BRITISH JUBILEE CLEAN",
+  "models": "Marshall Silver Jubilee 2553 (clean channel)",
+  "category": "Half Stacks",
+  "type": null,
+  "available": true
+ },
+ {
+  "id": "ACD_Jubilee",
+  "name": "BRITISH JUBILEE CLEAN",
+  "models": "Marshall Silver Jubilee 2553 (clean channel)",
+  "category": "Amp Heads",
+  "type": null,
+  "available": true
+ },
+ {
+  "id": "ACD_JubileeClipCabIR",
+  "name": "BRITISH JUBILEE RHYTHM",
+  "models": "Marshall Silver Jubilee 2553 (rhythm/clip channel)",
+  "category": "Half Stacks",
+  "type": null,
+  "available": true
+ },
+ {
+  "id": "ACD_JubileeClip",
+  "name": "BRITISH JUBILEE RHYTHM",
+  "models": "Marshall Silver Jubilee 2553 (rhythm/clip channel)",
+  "category": "Amp Heads",
+  "type": null,
+  "available": true
+ },
+ {
+  "id": "ACD_JubileeLeadCabIR",
+  "name": "BRITISH JUBILEE LEAD",
+  "models": "Marshall Silver Jubilee 2553 (lead channel)",
+  "category": "Half Stacks",
+  "type": null,
+  "available": true
+ },
+ {
+  "id": "ACD_JubileeLead",
+  "name": "BRITISH JUBILEE LEAD",
+  "models": "Marshall Silver Jubilee 2553 (lead channel)",
+  "category": "Amp Heads",
+  "type": null,
+  "available": true
+ },
+ {
+  "id": "ACD_HiwattDR103CanModCabIR",
+  "name": "HIWAY 105",
+  "models": "Hiwatt DR105 (Canadian-import DR103)",
+  "category": "Half Stacks",
+  "type": null,
+  "available": true
+ },
+ {
+  "id": "ACD_HiwattDR103CanMod",
+  "name": "HIWAY 105",
+  "models": "Hiwatt DR105 (Canadian-import DR103)",
+  "category": "Amp Heads",
+  "type": null,
+  "available": true
+ },
+ {
+  "id": "ACD_BE100CabIR",
+  "name": "FBE-100",
+  "models": "Friedman BE-100 (lead channel)",
+  "category": "Half Stacks",
+  "type": null,
+  "available": true
+ },
+ {
+  "id": "ACD_BE100",
+  "name": "FBE-100",
+  "models": "Friedman BE-100 (lead channel)",
+  "category": "Amp Heads",
+  "type": null,
+  "available": true
+ },
+ {
+  "id": "ACD_Evh100SGreenCabIR",
+  "name": "EVH 5150IIIS 6L6 GREEN",
+  "models": "EVH 5150IIIS 6L6 (green / low-gain channel)",
+  "category": "Half Stacks",
+  "type": null,
+  "available": true
+ },
+ {
+  "id": "ACD_Evh100SGreen",
+  "name": "EVH 5150IIIS 6L6 GREEN",
+  "models": "EVH 5150IIIS 6L6 (green / low-gain channel)",
+  "category": "Amp Heads",
+  "type": null,
+  "available": true
+ },
+ {
+  "id": "ACD_Evh100SBlueCabIR",
+  "name": "EVH 5150IIIS 6L6 BLUE",
+  "models": "EVH 5150IIIS 6L6 (blue / medium-gain channel)",
+  "category": "Half Stacks",
+  "type": null,
+  "available": true
+ },
+ {
+  "id": "ACD_Evh100SBlue",
+  "name": "EVH 5150IIIS 6L6 BLUE",
+  "models": "EVH 5150IIIS 6L6 (blue / medium-gain channel)",
+  "category": "Amp Heads",
+  "type": null,
+  "available": true
+ },
+ {
+  "id": "ACD_Evh100SRedCabIR",
+  "name": "EVH 5150IIIS 6L6 RED",
+  "models": "EVH 5150IIIS 6L6 (red / high-gain channel)",
+  "category": "Half Stacks",
+  "type": null,
+  "available": true
+ },
+ {
+  "id": "ACD_Evh100SRed",
+  "name": "EVH 5150IIIS 6L6 RED",
+  "models": "EVH 5150IIIS 6L6 (red / high-gain channel)",
+  "category": "Amp Heads",
+  "type": null,
+  "available": true
+ },
+ {
+  "id": "ACD_SLO100CabIR",
+  "name": "SOLO 100 OVERDRIVE",
+  "models": "Soldano SLO-100",
+  "category": "Half Stacks",
+  "type": null,
+  "available": true
+ },
+ {
+  "id": "ACD_SLO100",
+  "name": "SOLO 100 OVERDRIVE",
+  "models": "Soldano SLO-100",
+  "category": "Amp Heads",
+  "type": null,
+  "available": true
+ },
+ {
+  "id": "ACD_OrangeRockerverb50MKIIICabIR",
+  "name": "TANGERINE RV53",
+  "models": "Orange Rockerverb 50 MkIII",
+  "category": "Half Stacks",
+  "type": null,
+  "available": true
+ },
+ {
+  "id": "ACD_OrangeRockerverb50MKIII",
+  "name": "TANGERINE RV53",
+  "models": "Orange Rockerverb 50 MkIII",
+  "category": "Amp Heads",
+  "type": null,
+  "available": true
+ },
+ {
+  "id": "ACD_MarkIICClassABCabIR",
+  "name": "MARKSMAN CH2",
+  "models": "Mesa/Boogie Mark IIC+ (lead channel)",
+  "category": "Half Stacks",
+  "type": null,
+  "available": true
+ },
+ {
+  "id": "ACD_MarkIICClassAB",
+  "name": "MARKSMAN CH2",
+  "models": "Mesa/Boogie Mark IIC+ (lead channel)",
+  "category": "Amp Heads",
+  "type": null,
+  "available": true
+ },
+ {
+  "id": "ACD_DualRectifierCabIR",
+  "name": "DOUBLE WRECK",
+  "models": "Mesa/Boogie Dual Rectifier Solo head",
+  "category": "Half Stacks",
+  "type": null,
+  "available": true
+ },
+ {
+  "id": "ACD_DualRectifier",
+  "name": "DOUBLE WRECK",
+  "models": "Mesa/Boogie Dual Rectifier Solo head",
+  "category": "Amp Heads",
+  "type": null,
+  "available": true
+ },
+ {
+  "id": "ACD_DiezelVh4Ch3CabIR",
+  "name": "PETROL",
+  "models": "Diezel VH4 (channel 3)",
+  "category": "Half Stacks",
+  "type": null,
+  "available": true
+ },
+ {
+  "id": "ACD_DiezelVh4Ch3",
+  "name": "PETROL",
+  "models": "Diezel VH4 (channel 3)",
+  "category": "Amp Heads",
+  "type": null,
+  "available": true
+ },
+ {
+  "id": "ACD_UberschallCabIR",
+  "name": "UBER",
+  "models": "Bogner Uberschall (lead channel)",
+  "category": "Half Stacks",
+  "type": null,
+  "available": true
+ },
+ {
+  "id": "ACD_Uberschall",
+  "name": "UBER",
+  "models": "Bogner Uberschall (lead channel)",
+  "category": "Amp Heads",
+  "type": null,
+  "available": true
+ },
+ {
+  "id": "ACD_TMBassmanTVCabIR",
+  "name": "BASSMAN TV",
+  "models": "Fender Bassman TV (1x15 bass combo)",
+  "category": "Bass Amps",
+  "type": null,
+  "available": true
+ },
+ {
+  "id": "ACD_SuperBassmanVintageCabIR",
+  "name": "FENDER SUPER BASSMAN VINTAGE",
+  "models": "Fender Super Bassman (Vintage channel)",
+  "category": "Bass Amps",
+  "type": null,
+  "available": true
+ },
+ {
+  "id": "ACD_SuperBassmanCabIR",
+  "name": "FENDER SUPER BASSMAN OVERDRIVE",
+  "models": "Fender Super Bassman (Overdrive channel)",
+  "category": "Bass Amps",
+  "type": null,
+  "available": true
+ },
+ {
+  "id": "ACD_RedheadCabIR",
+  "name": "SWR REDHEAD",
+  "models": "SWR Redhead (bass combo)",
+  "category": "Bass Amps",
+  "type": null,
+  "available": true
+ },
+ {
+  "id": "ACD_SVTBlueLineCabIR",
+  "name": "RAMPAGE BLUELINE",
+  "models": "Ampeg SVT 'Blue Line' (300W head)",
+  "category": "Bass Amps",
+  "type": null,
+  "available": true
+ },
+ {
+  "id": "ACD_Ampeg66B15CabIR",
+  "name": "'66 FLIP TOP",
+  "models": "Ampeg B-15 'flip top' (1966)",
+  "category": "Bass Amps",
+  "type": null,
+  "available": true
+ },
+ {
+  "id": "ACD_GK800RBCabIR",
+  "name": "ROCK-BOTTOM 400",
+  "models": "Gallien-Krueger 400RB",
+  "category": "Bass Amps",
+  "type": null,
+  "available": true
+ },
+ {
+  "id": "ACD_Acoustasonic",
+  "name": "FENDER ACOUSTASONIC",
+  "models": "Fender Acoustasonic preamp",
+  "category": "Amp Heads",
+  "type": null,
+  "available": true
+ },
+ {
+  "id": "ACD_StudioPreamp",
+  "name": "STUDIO PREAMP",
+  "models": "Clean studio mixing-desk preamp (uncolored)",
+  "category": "Amp Heads",
+  "type": null,
+  "available": true
+ },
+ {
+  "id": "ACD_StudioTubePreamp",
+  "name": "TUBE PREAMP",
+  "models": "Tube console-style studio preamp",
+  "category": "Amp Heads",
+  "type": null,
+  "available": true
+ },
+ {
+  "id": "ACD_FenBrownPrincetonJenC10R",
+  "name": "1X10 '62 PRINCETON C10R",
+  "models": "Fender '62 Princeton 1x10 (Jensen C10R)",
+  "category": "Cabinets",
+  "type": null,
+  "available": true
+ },
+ {
+  "id": "ACD_FenPrincetonRvb_jensen",
+  "name": "1X10 '65 PRINCETON C10R",
+  "models": "Fender '65 Princeton Reverb 1x10 (Jensen C10R)",
+  "category": "Cabinets",
+  "type": null,
+  "available": true
+ },
+ {
+  "id": "ACD_Fen57CustomDeluxe_eminence",
+  "name": "1X12 '57 DELUXE",
+  "models": "Fender '57 Custom Deluxe 1x12 (Eminence alnico)",
+  "category": "Cabinets",
+  "type": null,
+  "available": true
+ },
+ {
+  "id": "ACD_Fen57DlxBlue",
+  "name": "1X12 '57 DELUXE ALNICO BLUE",
+  "models": "Fender '57 Custom Deluxe 1x12 (Celestion Blue alnico)",
+  "category": "Cabinets",
+  "type": null,
+  "available": true
+ },
+ {
+  "id": "ACD_FenBrownPrincetonCS12",
+  "name": "1X12 '62 PRINCETON CS",
+  "models": "Fender '62 Princeton 1x12 (Eminence Special Design)",
+  "category": "Cabinets",
+  "type": null,
+  "available": true
+ },
+ {
+  "id": "ACD_FenDlxRvb_c12k",
+  "name": "1X12 '65 DELUXE C12K",
+  "models": "Fender '65 Deluxe Reverb 1x12 (Jensen C12K)",
+  "category": "Cabinets",
+  "type": null,
+  "available": true
+ },
+ {
+  "id": "ACD_FenDlxRvbTMCream_g12neo",
+  "name": "1X12 '65 DELUXE CREAMBACK",
+  "models": "Fender '65 Deluxe Reverb 1x12 (Celestion Creamback)",
+  "category": "Cabinets",
+  "type": null,
+  "available": true
+ },
+ {
+  "id": "ACD_Fen65DlxJBLD120f",
+  "name": "1X12 DELUXE D120",
+  "models": "Fender '65 Deluxe Reverb 1x12 (JBL D120F)",
+  "category": "Cabinets",
+  "type": null,
+  "available": true
+ },
+ {
+  "id": "ACD_Fen_Bassbreaker_Celestion_G12V_70",
+  "name": "1X12 BASSBREAKER",
+  "models": "Fender Bassbreaker 15 1x12 (Celestion V-Type)",
+  "category": "Cabinets",
+  "type": null,
+  "available": true
+ },
+ {
+  "id": "ACD_BlsJrIV_CelestionTypeA",
+  "name": "1X12 BLUES JUNIOR A-TYPE",
+  "models": "Fender Blues Junior 1x12 (Celestion A-Type)",
+  "category": "Cabinets",
+  "type": null,
+  "available": true
+ },
+ {
+  "id": "ACD_BlsJrIV_Jensen_C12N",
+  "name": "1X12 BLUES JUNIOR LTD C12N",
+  "models": "Fender Blues Junior LTD 1x12 (Jensen C12N)",
+  "category": "Cabinets",
+  "type": null,
+  "available": true
+ },
+ {
+  "id": "ACD_Mbg_MkIICPlus_EVM12L",
+  "name": "1X12 MEGA EV",
+  "models": "Mesa/Boogie Mark IIC+ 1x12 (EVM12L)",
+  "category": "Cabinets",
+  "type": null,
+  "available": true
+ },
+ {
+  "id": "ACD_FenTwnRvb_Jensen_C12K",
+  "name": "2X12 '65 TWIN C12K",
+  "models": "Fender '65 Twin Reverb 2x12 (Jensen C12K)",
+  "category": "Cabinets",
+  "type": null,
+  "available": true
+ },
+ {
+  "id": "ACD_FenTwnRvbTMCream_g12neo",
+  "name": "2X12 '65 TWIN CREAMBACK",
+  "models": "Fender '65 Twin Reverb 2x12 (Celestion Creamback)",
+  "category": "Cabinets",
+  "type": null,
+  "available": true
+ },
+ {
+  "id": "ACD_Fen65TwinJBLD120f",
+  "name": "2X12 TWIN D120",
+  "models": "Fender '65 Twin Reverb 2x12 (JBL D120F)",
+  "category": "Cabinets",
+  "type": null,
+  "available": true
+ },
+ {
+  "id": "ACD_RolJazzChorus_JC120",
+  "name": "2X12 JC",
+  "models": "Roland JC-120 Jazz Chorus 2x12 (open-back)",
+  "category": "Cabinets",
+  "type": null,
+  "available": true
+ },
+ {
+  "id": "ACD_Mar212Cent100",
+  "name": "2X12 BRITISH ALNICO 100",
+  "models": "Marshall 'Bluesbreaker' 2x12 (Celestion Alnico 100)",
+  "category": "Cabinets",
+  "type": null,
+  "available": true
+ },
+ {
+  "id": "ACD_British212Greenback",
+  "name": "2X12 BRITISH GREENBACK",
+  "models": "Marshall 'Bluesbreaker' 2x12 (Celestion G12M Greenback)",
+  "category": "Cabinets",
+  "type": null,
+  "available": true
+ },
+ {
+  "id": "ACD_Msh_Jubilee_Slant_Celestion_G12Vintage",
+  "name": "2X12 BRITISH JUBILEE",
+  "models": "Marshall closed-back slant 2x12 (Celestion G12-75)",
+  "category": "Cabinets",
+  "type": null,
+  "available": true
+ },
+ {
+  "id": "ACD_VoxAC30_Celestion_G12_Alinco_Blue",
+  "name": "2X12 UK30 ALNICO BLUE",
+  "models": "Vox AC30 2x12 (Celestion Alnico Blue)",
+  "category": "Cabinets",
+  "type": null,
+  "available": true
+ },
+ {
+  "id": "ACD_VoxAC30_Celestion_Greenback",
+  "name": "2X12 UK30 GREENBACK",
+  "models": "Vox AC30 2x12 (Celestion Greenback)",
+  "category": "Cabinets",
+  "type": null,
+  "available": true
+ },
+ {
+  "id": "ACD_FenVibroKing_2x12_v30",
+  "name": "2X12 VIBRO-KING V30",
+  "models": "Fender Vibro-King closed-back 2x12 (Celestion Vintage 30)",
+  "category": "Cabinets",
+  "type": null,
+  "available": true
+ },
+ {
+  "id": "ACD_FenVibKng_p10rf",
+  "name": "3X10 VIBRO-KING",
+  "models": "Fender Vibro-King 3x10 (Jensen P10R)",
+  "category": "Cabinets",
+  "type": null,
+  "available": true
+ },
+ {
+  "id": "ACD_FenBassman_Jensen_Special",
+  "name": "4X10 '59 BASSMAN",
+  "models": "Fender '59 Tweed Bassman 4x10 (Jensen P10R)",
+  "category": "Cabinets",
+  "type": null,
+  "available": true
+ },
+ {
+  "id": "ACD_FenBassmanGB",
+  "name": "4X10 '59 BASSMAN GREENBACK",
+  "models": "Fender '59 Bassman 4x10 (Celestion G10 Greenback)",
+  "category": "Cabinets",
+  "type": null,
+  "available": true
+ },
+ {
+  "id": "ACD_FenSuperRvb_p10r",
+  "name": "4X10 '65 SUPER REVERB",
+  "models": "Fender Super Reverb 4x10 (Jensen P10R)",
+  "category": "Cabinets",
+  "type": null,
+  "available": true
+ },
+ {
+  "id": "ACD_FenBassBreaker412V30",
+  "name": "4X12 BASSBREAKER V30",
+  "models": "Fender Bassbreaker closed-back 4x12 (Celestion Vintage 30)",
+  "category": "Cabinets",
+  "type": null,
+  "available": true
+ },
+ {
+  "id": "ACD_Mar412Cent100",
+  "name": "4X12 BRITISH ALNICO 100",
+  "models": "Marshall 1960A 4x12 (Celestion Alnico 100)",
+  "category": "Cabinets",
+  "type": null,
+  "available": true
+ },
+ {
+  "id": "ACD_MarG12H30BB",
+  "name": "4X12 BRITISH BLACKBACK",
+  "models": "Marshall 1960A 4x12 (1979 Rola Celestion G12H 30W blackback)",
+  "category": "Cabinets",
+  "type": null,
+  "available": true
+ },
+ {
+  "id": "ACD_Mar1960tvGB",
+  "name": "4X12 BRITISH GREENBACK",
+  "models": "Marshall 1960TV tall 4x12 (Celestion Greenback)",
+  "category": "Cabinets",
+  "type": null,
+  "available": true
+ },
+ {
+  "id": "ACD_Mar412G1265",
+  "name": "4X12 BRITISH G65",
+  "models": "Marshall 1960A 4x12 (Celestion G12-65)",
+  "category": "Cabinets",
+  "type": null,
+  "available": true
+ },
+ {
+  "id": "ACD_Mar1960aV30Alt",
+  "name": "4X12 BRITISH V30",
+  "models": "Marshall 1960A 4x12 (Celestion Vintage 30)",
+  "category": "Cabinets",
+  "type": null,
+  "available": true
+ },
+ {
+  "id": "ACD_Mar1960aV30",
+  "name": "4X12 BRITISH JUBILEE V30",
+  "models": "Marshall 1960A late-'80s closed-back 4x12 (Celestion Vintage 30)",
+  "category": "Cabinets",
+  "type": null,
+  "available": true
+ },
+ {
+  "id": "ACD_Marshall_JCM800_1960A",
+  "name": "4X12 BRITISH T75",
+  "models": "Marshall 1960A late-'80s 4x12 (Celestion G12T-75)",
+  "category": "Cabinets",
+  "type": null,
+  "available": true
+ },
+ {
+  "id": "ACD_Evh5150iii_4x12_Celestion_G12_EVH",
+  "name": "4X12 EVH 5150IIIS",
+  "models": "EVH 5150IIIS closed-back 4x12 (Celestion G12 EVH)",
+  "category": "Cabinets",
+  "type": null,
+  "available": true
+ },
+ {
+  "id": "ACD_Fried_BE4x12_Greenback_V30",
+  "name": "4X12 FREEMAN GREENBACK",
+  "models": "Friedman 412 4x12 (Celestion Greenback)",
+  "category": "Cabinets",
+  "type": null,
+  "available": true
+ },
+ {
+  "id": "ACD_Fried_BE4x12_V30_Greenback",
+  "name": "4X12 FREEMAN V30",
+  "models": "Friedman 412 4x12 (Celestion Vintage 30)",
+  "category": "Cabinets",
+  "type": null,
+  "available": true
+ },
+ {
+  "id": "ACD_Hiwatt412Fane",
+  "name": "4X12 HIWAY",
+  "models": "Hiwatt 4x12 (Fane)",
+  "category": "Cabinets",
+  "type": null,
+  "available": true
+ },
+ {
+  "id": "ACD_Mbg412HBBSClosed",
+  "name": "4X12 MEGA SHADOW",
+  "models": "Mesa/Boogie 1985 half-back 4x12 (Vintage Black Shadow)",
+  "category": "Cabinets",
+  "type": null,
+  "available": true
+ },
+ {
+  "id": "ACD_Mbg_RectifierTrad_CelestionV30",
+  "name": "4X12 MEGA V30",
+  "models": "Mesa/Boogie Rectifier oversized 4x12 (Celestion Vintage 30)",
+  "category": "Cabinets",
+  "type": null,
+  "available": true
+ },
+ {
+  "id": "ACD_Diezel412FV",
+  "name": "4X12 PETROL V30",
+  "models": "Diezel 4x12 (Celestion Vintage 30)",
+  "category": "Cabinets",
+  "type": null,
+  "available": true
+ },
+ {
+  "id": "ACD_Sol_4x12_Slant_G12H",
+  "name": "4X12 SOLO G12H",
+  "models": "Soldano slant 4x12 (Celestion G12H-30)",
+  "category": "Cabinets",
+  "type": null,
+  "available": true
+ },
+ {
+  "id": "ACD_OrangePPC412",
+  "name": "4X12 TANGERINE V30",
+  "models": "Orange PPC412 straight 4x12 (Celestion Vintage 30)",
+  "category": "Cabinets",
+  "type": null,
+  "available": true
+ },
+ {
+  "id": "ACD_Bogner_412STU_Celestion_G12H",
+  "name": "4X12 UBER T75",
+  "models": "Bogner Uberkab 4x12 (Celestion G12T-75; ID encodes G12H)",
+  "category": "Cabinets",
+  "type": null,
+  "available": true
+ },
+ {
+  "id": "ACD_Bogner_412STU_Celestion_G12_V30",
+  "name": "4X12 UBER V30",
+  "models": "Bogner Uberkab 4x12 (Celestion Vintage 30)",
+  "category": "Cabinets",
+  "type": null,
+  "available": true
+ },
+ {
+  "id": "ACD_Redhead210",
+  "name": "2X10 SWR REDHEAD",
+  "models": "SWR Redhead combo 2x10 (Eminence)",
+  "category": "Cabinets",
+  "type": null,
+  "available": true
+ },
+ {
+  "id": "ACD_GKCX410",
+  "name": "4X10 ROCK BOTTOM",
+  "models": "Gallien-Krueger 4x10 (GK)",
+  "category": "Cabinets",
+  "type": null,
+  "available": true
+ },
+ {
+  "id": "ACD_FenBassman410Neo",
+  "name": "4X10 BASSMAN PRO NEO",
+  "models": "Fender Bassman 410 Neo 4x10 (Eminence neodymium)",
+  "category": "Cabinets",
+  "type": null,
+  "available": true
+ },
+ {
+  "id": "ACD_FenBassman610Neo",
+  "name": "6X10 BASSMAN PRO NEO",
+  "models": "Fender Bassman 610 Neo 6x10 (Eminence neodymium)",
+  "category": "Cabinets",
+  "type": null,
+  "available": true
+ },
+ {
+  "id": "ACD_FenBassman810Neo",
+  "name": "8X10 BASSMAN PRO NEO",
+  "models": "Fender Bassman 810 Neo 8x10 (Eminence neodymium)",
+  "category": "Cabinets",
+  "type": null,
+  "available": true
+ },
+ {
+  "id": "ACD_Ampeg810E",
+  "name": "8X10 RAMPAGE BASS",
+  "models": "Ampeg SVT-810 8x10",
+  "category": "Cabinets",
+  "type": null,
+  "available": true
+ },
+ {
+  "id": "ACD_FenBassman115Neo",
+  "name": "1X15 BASSMAN PRO NEO",
+  "models": "Fender Bassman 115 Neo 1x15 (Eminence neodymium)",
+  "category": "Cabinets",
+  "type": null,
+  "available": true
+ },
+ {
+  "id": "ACD_BassmanTV115",
+  "name": "1X15 BASSMAN TV",
+  "models": "Fender Bassman TV 1x15 (Celestion)",
+  "category": "Cabinets",
+  "type": null,
+  "available": true
+ },
+ {
+  "id": "ACD_FlipTop",
+  "name": "1X15 RAMPAGE BASS",
+  "models": "Ampeg B-15 'flip top' 1x15 (CTS)",
+  "category": "Cabinets",
+  "type": null,
+  "available": true
+ },
+ {
+  "id": "ACD_Boost",
+  "name": "BOOST",
+  "models": "Fender original (clean boost)",
+  "category": "Effects",
+  "type": "Boost",
+  "available": true
+ },
+ {
+  "id": "ACD_Rangemaster",
+  "name": "RANGER BOOST",
+  "models": "Dallas Rangemaster Treble Booster",
+  "category": "Effects",
+  "type": "Boost",
+  "available": true
+ },
+ {
+  "id": "ACD_RackPreamp",
+  "name": "SDD-BOOST",
+  "models": "Korg SDD-3000 (preamp section)",
+  "category": "Effects",
+  "type": "Boost",
+  "available": true
+ },
+ {
+  "id": "ACD_EPBooster",
+  "name": "XO BOOST",
+  "models": "Xotic EP Booster (Echoplex EP-3 preamp)",
+  "category": "Effects",
+  "type": "Boost",
+  "available": true
+ },
+ {
+  "id": "ACD_BluesBreaker",
+  "name": "BLUES MAKER",
+  "models": "Marshall Bluesbreaker",
+  "category": "Effects",
+  "type": "Overdrive",
+  "available": true
+ },
+ {
+  "id": "ACD_KingOfTone",
+  "name": "ROYAL TONE",
+  "models": "Analogman Prince of Tone",
+  "category": "Effects",
+  "type": "Overdrive",
+  "available": true
+ },
+ {
+  "id": "ACD_TimmyV3",
+  "name": "ENCHANTER",
+  "models": "Paul Cochrane Timmy 15th Anniversary V3",
+  "category": "Effects",
+  "type": "Overdrive",
+  "available": true
+ },
+ {
+  "id": "ACD_TubeScreamer",
+  "name": "GREENBOX 8",
+  "models": "Ibanez TS808 Tube Screamer",
+  "category": "Effects",
+  "type": "Overdrive",
+  "available": true
+ },
+ {
+  "id": "ACD_Greenbox10",
+  "name": "GREENBOX 10",
+  "models": "Ibanez TS-10 Tube Screamer",
+  "category": "Effects",
+  "type": "Overdrive",
+  "available": true
+ },
+ {
+  "id": "ACD_BluesDriver",
+  "name": "SAPPHIRE DRIVE",
+  "models": "Boss BD-2 Blues Driver",
+  "category": "Effects",
+  "type": "Overdrive",
+  "available": true
+ },
+ {
+  "id": "ACD_MythicDrive",
+  "name": "MYTHIC DRIVE",
+  "models": "Klon Centaur",
+  "category": "Effects",
+  "type": "Overdrive",
+  "available": true
+ },
+ {
+  "id": "ACD_KlonCentaur",
+  "name": "MYTHIC DRIVE II",
+  "models": "Klon Centaur 'No Horse' (silver)",
+  "category": "Effects",
+  "type": "Overdrive",
+  "available": true
+ },
+ {
+  "id": "ACD_NobelsOdr1",
+  "name": "NASHVILLE OVERDRIVE",
+  "models": "Nobels ODR-1BC",
+  "category": "Effects",
+  "type": "Overdrive",
+  "available": true
+ },
+ {
+  "id": "ACD_TubeDriver",
+  "name": "TUBE OD",
+  "models": "B.K. Butler Tube Driver",
+  "category": "Effects",
+  "type": "Overdrive",
+  "available": true
+ },
+ {
+  "id": "ACD_SD1",
+  "name": "SUPERDRIVE",
+  "models": "Boss SD-1 Super Overdrive",
+  "category": "Effects",
+  "type": "Overdrive",
+  "available": true
+ },
+ {
+  "id": "ACD_DS1",
+  "name": "ORANGEBOX",
+  "models": "Boss DS-1 Distortion",
+  "category": "Effects",
+  "type": "Distortion",
+  "available": true
+ },
+ {
+  "id": "ACD_DistortionPlus",
+  "name": "HARD-CLIP DISTORTION",
+  "models": "MXR Distortion+",
+  "category": "Effects",
+  "type": "Distortion",
+  "available": true
+ },
+ {
+  "id": "ACD_Palladium",
+  "name": "MAXIMUS DRIVE",
+  "models": "Seymour Duncan Palladium Gain Stage",
+  "category": "Effects",
+  "type": "Distortion",
+  "available": true
+ },
+ {
+  "id": "ACD_Pugilist",
+  "name": "PUGILIST DISTORTION",
+  "models": "Fender original (dual-engine distortion)",
+  "category": "Effects",
+  "type": "Distortion",
+  "available": true
+ },
+ {
+  "id": "ACD_ObsessiveDrive",
+  "name": "CSD (COMIC SANS DRIVE)",
+  "models": "Fulltone OCD",
+  "category": "Effects",
+  "type": "Overdrive",
+  "available": true
+ },
+ {
+  "id": "ACD_ZenDrive",
+  "name": "NAMASTE DRIVE",
+  "models": "Hermida Audio Zendrive",
+  "category": "Effects",
+  "type": "Overdrive",
+  "available": true
+ },
+ {
+  "id": "ACD_JRockettDude",
+  "name": "ROCKET MAN",
+  "models": "J. Rockett The Dude",
+  "category": "Effects",
+  "type": "Overdrive",
+  "available": true
+ },
+ {
+  "id": "ACD_Rat",
+  "name": "RODENT",
+  "models": "Pro Co RAT",
+  "category": "Effects",
+  "type": "Distortion",
+  "available": true
+ },
+ {
+  "id": "ACD_BigFuzz",
+  "name": "BIG APPLE FUZZ",
+  "models": "Electro-Harmonix NYC Big Muff Pi",
+  "category": "Effects",
+  "type": "Fuzz",
+  "available": true
+ },
+ {
+  "id": "ACD_GreenRussianBmp",
+  "name": "BIG GREEN FUZZ",
+  "models": "Electro-Harmonix Green Russian Big Muff Pi",
+  "category": "Effects",
+  "type": "Fuzz",
+  "available": true
+ },
+ {
+  "id": "ACD_RamsHeadBmp",
+  "name": "BIG HORN FUZZ",
+  "models": "Electro-Harmonix Ram's Head Big Muff Pi",
+  "category": "Effects",
+  "type": "Fuzz",
+  "available": true
+ },
+ {
+  "id": "ACD_GeFuzzFace",
+  "name": "ROUND FUZZ (GERMANIUM)",
+  "models": "Dallas Arbiter Fuzz Face (germanium)",
+  "category": "Effects",
+  "type": "Fuzz",
+  "available": true
+ },
+ {
+  "id": "ACD_RoundFuzz",
+  "name": "ROUND FUZZ (SILICON)",
+  "models": "Dallas Arbiter Fuzz Face (silicon)",
+  "category": "Effects",
+  "type": "Fuzz",
+  "available": true
+ },
+ {
+  "id": "ACD_VariFuzz",
+  "name": "VARI FUZZ",
+  "models": "Seymour Duncan Tweak Fuzz",
+  "category": "Effects",
+  "type": "Fuzz",
+  "available": true
+ },
+ {
+  "id": "ACD_Octavia",
+  "name": "OCTAVE FUZZ",
+  "models": "Tycobrahe Octavia",
+  "category": "Effects",
+  "type": "Fuzz",
+  "available": true
+ },
+ {
+  "id": "ACD_Octobot",
+  "name": "OCTOBOT",
+  "models": "Fender original (octave-up/down fuzz)",
+  "category": "Effects",
+  "type": "Fuzz",
+  "available": true
+ },
+ {
+  "id": "ACD_ModernBassOverdrive",
+  "name": "BASS OVERDRIVE",
+  "models": "Tech 21 SansAmp (Bass Driver)",
+  "category": "Effects",
+  "type": "Bass Overdrive",
+  "available": true
+ },
+ {
+  "id": "ACD_ChorusCE2",
+  "name": "ANALOG CHORUS",
+  "models": "Boss CE-2 Chorus",
+  "category": "Effects",
+  "type": "Chorus",
+  "available": true
+ },
+ {
+  "id": "ACD_ChorusCE3",
+  "name": "STEREO ANALOG CHORUS",
+  "models": "Boss CE-2 Chorus (stereo)",
+  "category": "Effects",
+  "type": "Chorus",
+  "available": true
+ },
+ {
+  "id": "ACD_ChorusCE2B",
+  "name": "ANALOG BASS CHORUS",
+  "models": "Boss CE-2B Bass Chorus",
+  "category": "Effects",
+  "type": "Chorus",
+  "available": true
+ },
+ {
+  "id": "ACD_Chorus_CE5Mono",
+  "name": "CHORUS",
+  "models": "Boss CE-5 Chorus",
+  "category": "Effects",
+  "type": "Chorus",
+  "available": true
+ },
+ {
+  "id": "ACD_Chorus_CE5Stereo",
+  "name": "CHORUS STEREO",
+  "models": "Boss CE-5 Chorus (stereo)",
+  "category": "Effects",
+  "type": "Chorus",
+  "available": true
+ },
+ {
+  "id": "ACD_DimensionChorus",
+  "name": "3D CHORUS",
+  "models": "Boss DC-2 Dimension C",
+  "category": "Effects",
+  "type": "Chorus",
+  "available": true
+ },
+ {
+  "id": "ACD_JC120ChorusEffect",
+  "name": "JC CHORUS",
+  "models": "Roland JC-120 Jazz Chorus (chorus)",
+  "category": "Effects",
+  "type": "Chorus",
+  "available": true
+ },
+ {
+  "id": "ACD_JC120VibratoEffect",
+  "name": "JC VIBRATO",
+  "models": "Roland JC-120 Jazz Chorus (vibrato)",
+  "category": "Effects",
+  "type": "Vibrato",
+  "available": true
+ },
+ {
+  "id": "ACD_TriStereoChorus",
+  "name": "TRIPLE-DOUBLE CHORUS",
+  "models": "Dyno My Piano Tri-Stereo Chorus",
+  "category": "Effects",
+  "type": "Chorus",
+  "available": true
+ },
+ {
+  "id": "ACD_VibratoVB2",
+  "name": "ANALOG VIBRATO",
+  "models": "Boss VB-2 Vibrato",
+  "category": "Effects",
+  "type": "Vibrato",
+  "available": true
+ },
+ {
+  "id": "ACD_Flanger2p0Mono",
+  "name": "FLANGER",
+  "models": "Boss BF-3 Flanger",
+  "category": "Effects",
+  "type": "Flanger",
+  "available": true
+ },
+ {
+  "id": "ACD_Flanger2p0Stereo",
+  "name": "FLANGER STEREO",
+  "models": "Boss BF-3 Flanger (stereo)",
+  "category": "Effects",
+  "type": "Flanger",
+  "available": true
+ },
+ {
+  "id": "ACD_ElectricMistress",
+  "name": "ELECTRIC FLANGER",
+  "models": "Electro-Harmonix Electric Mistress",
+  "category": "Effects",
+  "type": "Flanger",
+  "available": true
+ },
+ {
+  "id": "ACD_EvhFlanger",
+  "name": "'70S FLANGER",
+  "models": "MXR Flanger (M117, 1970s)",
+  "category": "Effects",
+  "type": "Flanger",
+  "available": true
+ },
+ {
+  "id": "ACD_StereoPanner",
+  "name": "ORBIT STEREO PANNER",
+  "models": "Fender original (stereo auto-panner)",
+  "category": "Effects",
+  "type": "Panner",
+  "available": true
+ },
+ {
+  "id": "ACD_PhaserPH3",
+  "name": "PHASER",
+  "models": "Boss PH-3 Phaser",
+  "category": "Effects",
+  "type": "Phaser",
+  "available": true
+ },
+ {
+  "id": "ACD_PhaserP90",
+  "name": "PHASER 90",
+  "models": "MXR Phase 90",
+  "category": "Effects",
+  "type": "Phaser",
+  "available": true
+ },
+ {
+  "id": "ACD_SmallStone",
+  "name": "LITTLE ROCK PHASER",
+  "models": "Electro-Harmonix Small Stone",
+  "category": "Effects",
+  "type": "Phaser",
+  "available": true
+ },
+ {
+  "id": "ACD_TremoloSine",
+  "name": "TREMOLO",
+  "models": "Boss TR-2 Tremolo",
+  "category": "Effects",
+  "type": "Tremolo",
+  "available": true
+ },
+ {
+  "id": "ACD_TremoloHarmonic",
+  "name": "HARMONIC TREMOLO",
+  "models": "Fender brownface harmonic vibrato (6G-era)",
+  "category": "Effects",
+  "type": "Tremolo",
+  "available": true
+ },
+ {
+  "id": "ACD_PanoVerbTremolo",
+  "name": "STEREO HARMONIC TREMOLO",
+  "models": "Fender brownface harmonic vibrato (stereo)",
+  "category": "Effects",
+  "type": "Tremolo",
+  "available": true
+ },
+ {
+  "id": "ACD_TMDR65Tremolo",
+  "name": "OPTICAL TREMOLO",
+  "models": "Fender blackface photoresistor tremolo (Twin Reverb)",
+  "category": "Effects",
+  "type": "Tremolo",
+  "available": true
+ },
+ {
+  "id": "ACD_TremoloBias",
+  "name": "TUBE BIAS TREMOLO",
+  "models": "Fender tube-bias tremolo (Princeton Reverb)",
+  "category": "Effects",
+  "type": "Tremolo",
+  "available": true
+ },
+ {
+  "id": "ACD_UniVibe",
+  "name": "UNI-VERSE VIBE",
+  "models": "Univox Uni-Vibe",
+  "category": "Effects",
+  "type": "Uni-Vibe",
+  "available": true
+ },
+ {
+  "id": "ACD_PinwheelLeslie122",
+  "name": "ROTARY SPEAKER 122",
+  "models": "Leslie 122 rotary speaker",
+  "category": "Effects",
+  "type": "Rotary",
+  "available": true
+ },
+ {
+  "id": "ACD_PinwheelLeslie147",
+  "name": "ROTARY SPEAKER 147",
+  "models": "Leslie 147 rotary speaker",
+  "category": "Effects",
+  "type": "Rotary",
+  "available": true
+ },
+ {
+  "id": "ACD_TMPinwheelVibratone",
+  "name": "VIBRATONE",
+  "models": "Fender Vibratone (rotating baffle)",
+  "category": "Effects",
+  "type": "Rotary",
+  "available": true
+ },
+ {
+  "id": "ACD_SpaceEcho",
+  "name": "SPACE DELAY",
+  "models": "Roland RE-201 Space Echo",
+  "category": "Effects",
+  "type": "Tape",
+  "available": true
+ },
+ {
+  "id": "ACD_SpaceEchoStereo",
+  "name": "STEREO SPACE DELAY",
+  "models": "Roland RE-201 Space Echo (stereo)",
+  "category": "Effects",
+  "type": "Tape",
+  "available": true
+ },
+ {
+  "id": "ACD_EchoplexEP3",
+  "name": "TAPE ECHO",
+  "models": "Maestro Echoplex EP-3",
+  "category": "Effects",
+  "type": "Tape",
+  "available": true
+ },
+ {
+  "id": "ACD_EchoplexEP3Stereo",
+  "name": "STEREO TAPE ECHO",
+  "models": "Maestro Echoplex EP-3 (stereo)",
+  "category": "Effects",
+  "type": "Tape",
+  "available": true
+ },
+ {
+  "id": "ACD_DM2",
+  "name": "ANALOG DELAY",
+  "models": "Boss DM-2 (bucket-brigade)",
+  "category": "Effects",
+  "type": "Analog",
+  "available": true
+ },
+ {
+  "id": "ACD_EchoMachine",
+  "name": "ECHOTANK",
+  "models": "Ibanez Soundtank EM5 Echomachine",
+  "category": "Effects",
+  "type": "Digital",
+  "available": true
+ },
+ {
+  "id": "ACD_MemoryMan",
+  "name": "MEMORY DELAY",
+  "models": "Electro-Harmonix Deluxe Memory Man",
+  "category": "Effects",
+  "type": "Analog",
+  "available": true
+ },
+ {
+  "id": "ACD_MemoryManStereo",
+  "name": "STEREO MEMORY DELAY",
+  "models": "Electro-Harmonix Deluxe Memory Man (stereo)",
+  "category": "Effects",
+  "type": "Analog",
+  "available": true
+ },
+ {
+  "id": "ACD_BoilerPlateMono",
+  "name": "DIGITAL DELAY",
+  "models": "Fender original (clean digital delay)",
+  "category": "Effects",
+  "type": "Digital",
+  "available": true
+ },
+ {
+  "id": "ACD_BoilerPlateStereo",
+  "name": "STEREO DIGITAL DELAY",
+  "models": "Fender original (clean digital delay, stereo)",
+  "category": "Effects",
+  "type": "Digital",
+  "available": true
+ },
+ {
+  "id": "ACD_HoldDelay",
+  "name": "DIGITAL HOLD DELAY",
+  "models": "Boss DD-3 (Hold mode)",
+  "category": "Effects",
+  "type": "Digital",
+  "available": true
+ },
+ {
+  "id": "ACD_HoldDelayStereo",
+  "name": "STEREO DIGITAL HOLD DELAY",
+  "models": "Boss DD-3 (Hold mode, stereo)",
+  "category": "Effects",
+  "type": "Digital",
+  "available": true
+ },
+ {
+  "id": "ACD_ModDelay",
+  "name": "STUDIO DELAY",
+  "models": "TC Electronic 2290",
+  "category": "Effects",
+  "type": "Digital",
+  "available": true
+ },
+ {
+  "id": "ACD_DynamicDelay",
+  "name": "DYNAMIC DELAY",
+  "models": "TC Electronic 2290 (dynamic/stereo)",
+  "category": "Effects",
+  "type": "Digital",
+  "available": true
+ },
+ {
+  "id": "ACD_HaloDelay",
+  "name": "AURORA DELAY",
+  "models": "Keeley Halo",
+  "category": "Effects",
+  "type": "Modulated",
+  "available": true
+ },
+ {
+  "id": "ACD_RackDelay",
+  "name": "ECHELON DELAY",
+  "models": "Lexicon PCM42",
+  "category": "Effects",
+  "type": "Digital",
+  "available": true
+ },
+ {
+  "id": "ACD_RackDelayStereo",
+  "name": "STEREO ECHELON DELAY",
+  "models": "Lexicon PCM42 (stereo)",
+  "category": "Effects",
+  "type": "Digital",
+  "available": true
+ },
+ {
+  "id": "ACD_MultiplyDelayMono",
+  "name": "PRIME DELAY",
+  "models": "Lexicon Prime Time",
+  "category": "Effects",
+  "type": "Multi-Tap",
+  "available": true
+ },
+ {
+  "id": "ACD_MultiplyDelay",
+  "name": "STEREO PRIME DELAY",
+  "models": "Lexicon Prime Time (stereo)",
+  "category": "Effects",
+  "type": "Multi-Tap",
+  "available": true
+ },
+ {
+  "id": "ACD_AutoSwellDelay",
+  "name": "AUTO-SWELL DELAY",
+  "models": "Fender original (swell delay)",
+  "category": "Effects",
+  "type": "Swell",
+  "available": true
+ },
+ {
+  "id": "ACD_TMDelayFilter",
+  "name": "ECHO FILTER",
+  "models": "Fender original (resonant filter delay)",
+  "category": "Effects",
+  "type": "Filter",
+  "available": true
+ },
+ {
+  "id": "ACD_TMDelayFilterStereo",
+  "name": "ECHO FILTER STEREO",
+  "models": "Fender original (resonant filter delay, stereo)",
+  "category": "Effects",
+  "type": "Filter",
+  "available": true
+ },
+ {
+  "id": "ACD_TMPingPong",
+  "name": "PING PONG DELAY",
+  "models": "Fender original (ping-pong stereo delay)",
+  "category": "Effects",
+  "type": "Ping-Pong",
+  "available": true
+ },
+ {
+  "id": "ACD_TMReverse",
+  "name": "REVERSE DELAY",
+  "models": "Fender original (reverse delay)",
+  "category": "Effects",
+  "type": "Reverse",
+  "available": true
+ },
+ {
+  "id": "ACD_Polyhedron",
+  "name": "POLYHEDRON PITCH DELAY",
+  "models": "Fender original (dual pitch-shift delay)",
+  "category": "Effects",
+  "type": "Pitch",
+  "available": true
+ },
+ {
+  "id": "ACD_Glooper",
+  "name": "GLOOPER",
+  "models": "Fender original (glitch looper/delay)",
+  "category": "Effects",
+  "type": "Looper",
+  "available": true
+ },
+ {
+  "id": "ACD_Freeze",
+  "name": "ARCTIC SUSTAINER",
+  "models": "Electro-Harmonix Freeze",
+  "category": "Effects",
+  "type": "Freeze",
+  "available": true
+ },
+ {
+  "id": "ACD_DeepFreeze",
+  "name": "ANTARCTIC SUSTAINER",
+  "models": "Electro-Harmonix Deep Freeze",
+  "category": "Effects",
+  "type": "Freeze",
+  "available": true
+ },
+ {
+  "id": "ACD_Doubler",
+  "name": "STEREO DOUBLER",
+  "models": "Fender original (multi-track doubler)",
+  "category": "Effects",
+  "type": "Doubler",
+  "available": true
+ },
+ {
+  "id": "ACD_TMSpring63",
+  "name": "'63 SPRING REVERB",
+  "models": "Fender '63 outboard spring reverb (Fender original)",
+  "category": "Effects",
+  "type": "Spring",
+  "available": true
+ },
+ {
+  "id": "ACD_TMSpring63Conv",
+  "name": "'63 SPRING REVERB CONVOLUTION",
+  "models": "Fender '63 spring reverb (convolution; Fender original)",
+  "category": "Effects",
+  "type": "Spring",
+  "available": true
+ },
+ {
+  "id": "ACD_TMSpring65",
+  "name": "'65 SPRING REVERB",
+  "models": "Fender blackface spring reverb (Fender original)",
+  "category": "Effects",
+  "type": "Spring",
+  "available": true
+ },
+ {
+  "id": "ACD_TMSpring65Conv",
+  "name": "'65 SPRING REVERB CONVOLUTION",
+  "models": "Fender blackface spring reverb (convolution; Fender original)",
+  "category": "Effects",
+  "type": "Spring",
+  "available": true
+ },
+ {
+  "id": "ACD_TMSmallRoom",
+  "name": "SMALL ROOM REVERB",
+  "models": "Fender original (digital room)",
+  "category": "Effects",
+  "type": "Room",
+  "available": true
+ },
+ {
+  "id": "ACD_TMLargeRoom",
+  "name": "LARGE ROOM REVERB",
+  "models": "Fender original (digital room)",
+  "category": "Effects",
+  "type": "Room",
+  "available": true
+ },
+ {
+  "id": "ACD_TMSmallHall",
+  "name": "SMALL HALL REVERB",
+  "models": "Fender original (digital hall)",
+  "category": "Effects",
+  "type": "Hall",
+  "available": true
+ },
+ {
+  "id": "ACD_TMLargeHall",
+  "name": "LARGE HALL REVERB",
+  "models": "Fender original (digital hall)",
+  "category": "Effects",
+  "type": "Hall",
+  "available": true
+ },
+ {
+  "id": "ACD_FenderSmallModulatedHall",
+  "name": "MODULATED SMALL HALL REVERB",
+  "models": "Fender original (modulated hall)",
+  "category": "Effects",
+  "type": "Modulated",
+  "available": true
+ },
+ {
+  "id": "ACD_FenderLargeModulatedHall",
+  "name": "MODULATED LARGE HALL REVERB",
+  "models": "Fender original (modulated hall)",
+  "category": "Effects",
+  "type": "Modulated",
+  "available": true
+ },
+ {
+  "id": "ACD_TMSmallPlate",
+  "name": "SMALL PLATE REVERB",
+  "models": "EMT 140 plate (smaller)",
+  "category": "Effects",
+  "type": "Plate",
+  "available": true
+ },
+ {
+  "id": "ACD_TMLargePlate",
+  "name": "LARGE PLATE REVERB",
+  "models": "EMT 140 plate",
+  "category": "Effects",
+  "type": "Plate",
+  "available": true
+ },
+ {
+  "id": "ACD_CloudReverb",
+  "name": "CLOUD REVERB",
+  "models": "Fender original (ambient pitch-modulated)",
+  "category": "Effects",
+  "type": "Ambient",
+  "available": true
+ },
+ {
+  "id": "ACD_TMShimmer",
+  "name": "CELESTIAL REVERB",
+  "models": "Fender original (dual-pitch atmospheric)",
+  "category": "Effects",
+  "type": "Shimmer",
+  "available": true
+ },
+ {
+  "id": "ACD_NebulaTamed",
+  "name": "NEBULA REVERB",
+  "models": "Fender original (huge ambient)",
+  "category": "Effects",
+  "type": "Ambient",
+  "available": true
+ },
+ {
+  "id": "ACD_NebulaReverse",
+  "name": "REVERSE NEBULA REVERB",
+  "models": "Fender original (reverse ambient)",
+  "category": "Effects",
+  "type": "Reverse",
+  "available": true
+ },
+ {
+  "id": "ACD_SlimmerShimmer",
+  "name": "SHIMMER REVERB",
+  "models": "Fender original (reverb + 2-octave shift)",
+  "category": "Effects",
+  "type": "Shimmer",
+  "available": true
+ },
+ {
+  "id": "ACD_TMAmbienceConv",
+  "name": "ATMOSPHERE CONVOLUTION ROOM REVERB",
+  "models": "Fender original (convolution room)",
+  "category": "Effects",
+  "type": "Room",
+  "available": true
+ },
+ {
+  "id": "ACD_TMChamberConv",
+  "name": "VAST CONVOLUTION CHAMBER REVERB",
+  "models": "Fender original (convolution chamber)",
+  "category": "Effects",
+  "type": "Chamber",
+  "available": true
+ },
+ {
+  "id": "ACD_TMCathedralConv",
+  "name": "ASCENSION CONVOLUTION HALL REVERB",
+  "models": "Fender original (convolution hall)",
+  "category": "Effects",
+  "type": "Hall",
+  "available": true
+ },
+ {
+  "id": "ACD_TMEtherealHallConv",
+  "name": "ETHEREAL CONVOLUTION HALL REVERB",
+  "models": "Fender original (convolution hall)",
+  "category": "Effects",
+  "type": "Hall",
+  "available": true
+ },
+ {
+  "id": "ACD_TMHallOfDoomConv",
+  "name": "IMPERIUM CONVOLUTION HALL REVERB",
+  "models": "Fender original (convolution hall)",
+  "category": "Effects",
+  "type": "Hall",
+  "available": true
+ },
+ {
+  "id": "ACD_TMNewAgeHallConv",
+  "name": "RETROGRADE CONVOLUTION HALL REVERB",
+  "models": "Fender original (convolution hall)",
+  "category": "Effects",
+  "type": "Hall",
+  "available": true
+ },
+ {
+  "id": "ACD_TMWarmPlateConv",
+  "name": "ALKALINE CONVOLUTION PLATE REVERB",
+  "models": "Fender original (convolution plate)",
+  "category": "Effects",
+  "type": "Plate",
+  "available": true
+ },
+ {
+  "id": "ACD_TMRichPlateConv",
+  "name": "KINETIC CONVOLUTION PLATE REVERB",
+  "models": "Fender original (convolution plate)",
+  "category": "Effects",
+  "type": "Plate",
+  "available": true
+ },
+ {
+  "id": "ACD_DynaComp",
+  "name": "DYNAMIC COMPRESSOR",
+  "models": "MXR Dyna Comp",
+  "category": "Effects",
+  "type": "Compressor",
+  "available": true
+ },
+ {
+  "id": "ACD_CS3",
+  "name": "PEDAL COMP",
+  "models": "Boss CS-3 Compression Sustainer",
+  "category": "Effects",
+  "type": "Compressor",
+  "available": true
+ },
+ {
+  "id": "ACD_CompressorSimple",
+  "name": "SIMPLE COMPRESSOR",
+  "models": "MXR Dyna Comp (simplified)",
+  "category": "Effects",
+  "type": "Compressor",
+  "available": true
+ },
+ {
+  "id": "ACD_CompressorSimpleSoftKnee",
+  "name": "STUDIO COMPRESSOR",
+  "models": "Fender original (studio comp, soft-knee)",
+  "category": "Effects",
+  "type": "Compressor",
+  "available": true
+ },
+ {
+  "id": "ACD_Sustain",
+  "name": "SUSTAIN",
+  "models": "MXR M-163 Sustain",
+  "category": "Effects",
+  "type": "Compressor",
+  "available": true
+ },
+ {
+  "id": "ACD_ChromeGate",
+  "name": "METAL GATE",
+  "models": "ISP Technologies Decimator II G String",
+  "category": "Effects",
+  "type": "Noise Gate",
+  "available": true
+ },
+ {
+  "id": "ACD_NoiseGate",
+  "name": "NOISE GATE",
+  "models": "Fender original (noise gate)",
+  "category": "Effects",
+  "type": "Noise Gate",
+  "available": true
+ },
+ {
+  "id": "ACD_NoiseGateMustang",
+  "name": "SIMPLE GATE",
+  "models": "Fender original (simplified noise gate)",
+  "category": "Effects",
+  "type": "Noise Gate",
+  "available": true
+ },
+ {
+  "id": "ACD_VolumePedal",
+  "name": "VOLUME PEDAL",
+  "models": "Fender original (volume pedal)",
+  "category": "Effects",
+  "type": "Volume",
+  "available": true
+ },
+ {
+  "id": "ACD_VolumeSwell",
+  "name": "AUTO-SWELL VOLUME",
+  "models": "Fender original (auto volume swell)",
+  "category": "Effects",
+  "type": "Volume Swell",
+  "available": true
+ },
+ {
+  "id": "ACD_SlowAttack",
+  "name": "SLOW ATTACK",
+  "models": "Electro-Harmonix POG ('Attack' parameter)",
+  "category": "Effects",
+  "type": "Slow Attack",
+  "available": true
+ },
+ {
+  "id": "ACD_MustangFiveBandEq1",
+  "name": "EQ5 GRAPHIC",
+  "models": "Mesa/Boogie Mark IIC+ 5-band graphic EQ",
+  "category": "Effects",
+  "type": "Graphic EQ",
+  "available": true
+ },
+ {
+  "id": "ACD_MustangSevenBandEq",
+  "name": "EQ7 GRAPHIC",
+  "models": "Boss GE-7",
+  "category": "Effects",
+  "type": "Graphic EQ",
+  "available": true
+ },
+ {
+  "id": "ACD_TMBassGraphicEQ7",
+  "name": "EQ-7B BASS GRAPHIC",
+  "models": "Fender original (7-band bass graphic)",
+  "category": "Effects",
+  "type": "Graphic EQ",
+  "available": true
+ },
+ {
+  "id": "ACD_TMGraphicEQ7Wide",
+  "name": "EQ-7W WIDE-RANGE BASS GRAPHIC",
+  "models": "Fender original (7-band wide bass graphic)",
+  "category": "Effects",
+  "type": "Graphic EQ",
+  "available": true
+ },
+ {
+  "id": "ACD_TenBandEQStereo",
+  "name": "EQ-10 GRAPHIC",
+  "models": "Fender original (10-band graphic)",
+  "category": "Effects",
+  "type": "Graphic EQ",
+  "available": true
+ },
+ {
+  "id": "ACD_MustangPEQ",
+  "name": "EQ-3 PARAMETRIC",
+  "models": "Fender original (3-band parametric)",
+  "category": "Effects",
+  "type": "Parametric EQ",
+  "available": true
+ },
+ {
+  "id": "ACD_FiveBandParamEQ",
+  "name": "EQ-5 PARAMETRIC",
+  "models": "Fender original (5-band parametric)",
+  "category": "Effects",
+  "type": "Parametric EQ",
+  "available": true
+ },
+ {
+  "id": "ACD_HighLowPass",
+  "name": "LOW/HIGH CUT FILTER",
+  "models": "Fender original (dual low+high cut)",
+  "category": "Effects",
+  "type": "Hi-Lo Cut",
+  "available": true
+ },
+ {
+  "id": "ACD_LowPass",
+  "name": "HIGH CUT FILTER",
+  "models": "Fender original (low-pass / high-cut)",
+  "category": "Effects",
+  "type": "High Cut",
+  "available": true
+ },
+ {
+  "id": "ACD_HighPass",
+  "name": "LOW CUT FILTER",
+  "models": "Fender original (high-pass / low-cut)",
+  "category": "Effects",
+  "type": "Low Cut",
+  "available": true
+ },
+ {
+  "id": "ACD_NotchFilter",
+  "name": "NOTCH FILTER",
+  "models": "Fender original (notch filter)",
+  "category": "Effects",
+  "type": "Notch",
+  "available": true
+ },
+ {
+  "id": "ACD_CryBabyQ535",
+  "name": "CUSTOM WAH",
+  "models": "Dunlop Cry Baby 535Q",
+  "category": "Effects",
+  "type": "Wah",
+  "available": true
+ },
+ {
+  "id": "ACD_CryBabyGCB95",
+  "name": "TEARDROP WAH",
+  "models": "Dunlop Cry Baby GCB-95",
+  "category": "Effects",
+  "type": "Wah",
+  "available": true
+ },
+ {
+  "id": "ACD_CryBabyV847",
+  "name": "VOCAL WAH",
+  "models": "Vox V847 Wah",
+  "category": "Effects",
+  "type": "Wah",
+  "available": true
+ },
+ {
+  "id": "ACD_MicroTronIV",
+  "name": "FILTRON",
+  "models": "Mu-Tron Micro-Tron IV (envelope filter)",
+  "category": "Effects",
+  "type": "Envelope Filter",
+  "available": true
+ },
+ {
+  "id": "ACD_KorgA2AutoWah",
+  "name": "ENIGMA FILTER",
+  "models": "Korg A3 (filter setting)",
+  "category": "Effects",
+  "type": "Envelope Filter",
+  "available": true
+ },
+ {
+  "id": "ACD_MicroPitch",
+  "name": "MICRO SHIFTER",
+  "models": "Eventide Micro Pitch",
+  "category": "Effects",
+  "type": "Detune",
+  "available": true
+ },
+ {
+  "id": "ACD_ChromaticPitchShifter",
+  "name": "CHROMATIC PITCH SHIFTER",
+  "models": "Fender original (chromatic pitch shift)",
+  "category": "Effects",
+  "type": "Pitch Shifter",
+  "available": true
+ },
+ {
+  "id": "ACD_POG",
+  "name": "POLYGON OCTAVE SHIFTER",
+  "models": "Electro-Harmonix POG2",
+  "category": "Effects",
+  "type": "Octave",
+  "available": true
+ },
+ {
+  "id": "ACD_PolyChord",
+  "name": "POLYVOICE PITCH SHIFTER",
+  "models": "Fender original (3-voice polyphonic shifter)",
+  "category": "Effects",
+  "type": "Pitch Shifter",
+  "available": true
+ },
+ {
+  "id": "ACD_DiatonicPitchShifter",
+  "name": "DIATONIC PITCH SHIFTER",
+  "models": "Fender original (intelligent harmony)",
+  "category": "Effects",
+  "type": "Harmonizer",
+  "available": true
+ },
+ {
+  "id": "ACD_Freqout",
+  "name": "FEEDBACK GENERATOR",
+  "models": "Fender original (feedback simulator)",
+  "category": "Effects",
+  "type": "Feedback",
+  "available": true
+ },
+ {
+  "id": "ACD_WhammyV5Detune",
+  "name": "PEDAL DETUNE",
+  "models": "DigiTech Whammy (detune mode)",
+  "category": "Effects",
+  "type": "Detune",
+  "available": true
+ },
+ {
+  "id": "ACD_WhammyV5Classic",
+  "name": "PEDAL SHIFTER",
+  "models": "DigiTech Whammy (whammy mode)",
+  "category": "Effects",
+  "type": "Whammy",
+  "available": true
+ },
+ {
+  "id": "ACD_PolyPitchShifter",
+  "name": "VIRTUAL CAPO",
+  "models": "Fender original (polyphonic capo)",
+  "category": "Effects",
+  "type": "Capo",
+  "available": true
+ },
+ {
+  "id": "ACD_GranularArp",
+  "name": "GRANULAR ARPEGGIATOR",
+  "models": "Fender original (granular delay/pitch)",
+  "category": "Effects",
+  "type": "Arpeggiator",
+  "available": true
+ },
+ {
+  "id": "ACD_GuitarSynth",
+  "name": "CERBERUS POLYSYNTH",
+  "models": "Fender original (3-voice guitar polysynth)",
+  "category": "Effects",
+  "type": "Polysynth",
+  "available": true
+ },
+ {
+  "id": "ACD_GuitarSynthLite",
+  "name": "AETHON POLYSYNTH",
+  "models": "Fender original (single-voice guitar synth)",
+  "category": "Effects",
+  "type": "Synth",
+  "available": true
+ },
+ {
+  "id": "ACD_WaveMorphSynth",
+  "name": "WAVEMORPH",
+  "models": "Fender original (wave-morphing synth)",
+  "category": "Effects",
+  "type": "Wave-Morph",
+  "available": true
+ },
+ {
+  "id": "ACD_Bassbreaker15MedCabIR",
+  "name": "Bassbreaker Med",
+  "models": "Fender Bassbreaker 15 (medium-gain voicing)",
+  "category": "Combo Amps",
+  "type": null,
+  "available": true
+ },
+ {
+  "id": "ACD_Bassbreaker15Med",
+  "name": "Bassbreaker Med",
+  "models": "Fender Bassbreaker 15 (medium-gain voicing)",
+  "category": "Amp Heads",
+  "type": null,
+  "available": true
+ },
+ {
+  "id": "ACD_TenBandEQMono",
+  "name": "EQ10 Mono",
+  "models": "Fender original (10-band graphic EQ, mono)",
+  "category": "Effects",
+  "type": "Graphic EQ",
+  "available": false
+ },
+ {
+  "id": "ACD_EcFilter",
+  "name": "Envelope Filter",
+  "models": "Fender original (envelope filter)",
+  "category": "Effects",
+  "type": "Envelope Filter",
+  "available": false
+ },
+ {
+  "id": "ACD_HaloDelayStereo",
+  "name": "Stereo Aurora Delay",
+  "models": "Keeley Halo (stereo)",
+  "category": "Effects",
+  "type": "Modulated",
+  "available": true
+ },
+ {
+  "id": "ACD_ExternalCab",
+  "name": "External Cabinet",
+  "models": "Fender utility — external cab / 4-cable-method routing",
+  "category": "Cabinets",
+  "type": null,
+  "available": true
+ },
+ {
+  "id": "ACD_UserIRTMS",
+  "name": "Impulse Response",
+  "models": "Fender utility — user impulse-response (IR) loader",
+  "category": "IR",
+  "type": null,
+  "available": true
+ },
+ {
+  "id": "ACD_CabSimTMS",
+  "name": "Cabinet (IR block)",
+  "models": "Fender — cabinet/IR block container",
+  "category": "Cabinets",
+  "type": null,
+  "available": false
+ },
+ {
+  "id": "ACD_British212AlnicoBlue",
+  "name": "2x12 British Alnico Blue",
+  "models": "Marshall 'Bluesbreaker' 2x12 (Celestion Alnico Blue)",
+  "category": "Cabinets",
+  "type": null,
+  "available": false
+ },
+ {
+  "id": "ACD_FenSuperSonic100_412SLST_v30",
+  "name": "4x12 Super-Sonic",
+  "models": "Fender Super-Sonic 100 4x12 (Celestion V30)",
+  "category": "Cabinets",
+  "type": null,
+  "available": false
+ },
+ {
+  "id": "ACD_Evh5150iii_412st",
+  "name": "4x12 EVH 5150III (straight)",
+  "models": "EVH 5150III 4x12 straight cabinet",
+  "category": "Cabinets",
+  "type": null,
+  "available": false
+ },
+ {
+  "id": "ACD_FenBluesJrLTD_JensenSpecial",
+  "name": "1x12 Blues Jr LTD (Jensen Special)",
+  "models": "Fender Blues Jr LTD 1x12 (Jensen Special Design)",
+  "category": "Cabinets",
+  "type": null,
+  "available": false
+ },
+ {
+  "id": "ACD_Kasino_CTS_137_7014",
+  "name": "4x12 Kasino CTS",
+  "models": "Kustom/Kasino 4x12 (CTS 137-7014 speakers)",
+  "category": "Cabinets",
+  "type": null,
+  "available": false
+ },
+ {
+  "id": "ACD_Peavey5150_4x12_Sheffield_1200",
+  "name": "4x12 Peavey 5150 Sheffield",
+  "models": "Peavey 5150 4x12 (Sheffield 1200 speakers)",
+  "category": "Cabinets",
+  "type": null,
+  "available": false
+ },
+ {
+  "id": "ACD_TMChamp57CabIR",
+  "name": "'57 Champ",
+  "models": "Fender '57 Champ (5F1 tweed)",
+  "category": "Combo Amps",
+  "type": null,
+  "available": true
+ },
+ {
+  "id": "ACD_TMChamp57",
+  "name": "'57 Champ",
+  "models": "Fender '57 Champ (5F1 tweed)",
+  "category": "Amp Heads",
+  "type": null,
+  "available": true
+ },
+ {
+  "id": "ACD_PrincetonReverb68CabIRConvRvb",
+  "name": "'68 Custom Princeton Reverb",
+  "models": "Fender '68 Custom Princeton Reverb",
+  "category": "Combo Amps",
+  "type": null,
+  "available": true
+ },
+ {
+  "id": "ACD_DeluxeReverb68CustomCabIRConvRvb",
+  "name": "'68 Custom Deluxe Reverb",
+  "models": "Fender '68 Custom Deluxe Reverb",
+  "category": "Combo Amps",
+  "type": null,
+  "available": true
+ },
+ {
+  "id": "ACD_TwinReverbCustom15NoFxCabIR",
+  "name": "'65 Twin Custom 15 (Amp Only)",
+  "models": "Fender '65 Twin Custom 15 (85W Twin chassis + 15\" Eminence)",
+  "category": "Combo Amps",
+  "type": null,
+  "available": true
+ },
+ {
+  "id": "ACD_HypersonicAmp6L6GreenCabIR",
+  "name": "EVH 5150III 50W 6L6 GREEN",
+  "models": "EVH 5150III 50W 6L6 combo (Green channel — clean/edge-of-breakup)",
+  "category": "Combo Amps",
+  "type": null,
+  "available": true
+ },
+ {
+  "id": "ACD_HypersonicAmp6L6Green",
+  "name": "EVH 5150III 50W 6L6 GREEN",
+  "models": "EVH 5150III 50W 6L6 combo (Green channel — clean/edge-of-breakup)",
+  "category": "Amp Heads",
+  "type": null,
+  "available": true
+ },
+ {
+  "id": "ACD_HypersonicAmp6L6BlueCabIR",
+  "name": "EVH 5150III 50W 6L6 BLUE",
+  "models": "EVH 5150III 50W 6L6 combo (Blue channel — crunch/hard rock)",
+  "category": "Combo Amps",
+  "type": null,
+  "available": true
+ },
+ {
+  "id": "ACD_HypersonicAmp6L6Blue",
+  "name": "EVH 5150III 50W 6L6 BLUE",
+  "models": "EVH 5150III 50W 6L6 combo (Blue channel — crunch/hard rock)",
+  "category": "Amp Heads",
+  "type": null,
+  "available": true
+ },
+ {
+  "id": "ACD_HypersonicAmp6L6RedCabIR",
+  "name": "EVH 5150III 50W 6L6 RED",
+  "models": "EVH 5150III 50W 6L6 combo (Red channel — high-gain/metal)",
+  "category": "Combo Amps",
+  "type": null,
+  "available": true
+ },
+ {
+  "id": "ACD_HypersonicAmp6L6Red",
+  "name": "EVH 5150III 50W 6L6 RED",
+  "models": "EVH 5150III 50W 6L6 combo (Red channel — high-gain/metal)",
+  "category": "Amp Heads",
+  "type": null,
+  "available": true
+ },
+ {
+  "id": "ACD_TMRumbleV3CabIR",
+  "name": "Rumble 800",
+  "models": "Fender Rumble 800 (2022, 800W class-D)",
+  "category": "Bass Amps",
+  "type": null,
+  "available": true
+ },
+ {
+  "id": "ACD_BloomfieldDrive",
+  "name": "Bluefield Drive",
+  "models": "Two-Rock Bloomfield Drive",
+  "category": "Amp Heads",
+  "type": null,
+  "available": false
+ },
+ {
+  "id": "ACD_Fen57Champ",
+  "name": "1x8 '57 Champ",
+  "models": "Fender '57 Champ 1x8 (Oxford 8EV)",
+  "category": "Cabinets",
+  "type": null,
+  "available": true
+ },
+ {
+  "id": "ACD_Fen68PrinceG10R30",
+  "name": "1x10 '68 Princeton",
+  "models": "Fender '68 Custom Princeton Reverb 1x10",
+  "category": "Cabinets",
+  "type": null,
+  "available": true
+ },
+ {
+  "id": "ACD_FenPrincGB",
+  "name": "1x10 '65 Princeton GB",
+  "models": "Fender '65 Princeton Reverb 1x10 (Celestion Greenback)",
+  "category": "Cabinets",
+  "type": null,
+  "available": true
+ },
+ {
+  "id": "ACD_Fen65DlxGB",
+  "name": "1x12 '65 Deluxe GB",
+  "models": "Fender '65 Deluxe Reverb 1x12 (Celestion Greenback)",
+  "category": "Cabinets",
+  "type": null,
+  "available": true
+ },
+ {
+  "id": "ACD_Fen68DlxG12V70",
+  "name": "1x12 '68 Deluxe",
+  "models": "Fender '68 Custom Deluxe Reverb 1x12 (Celestion G12V-70)",
+  "category": "Cabinets",
+  "type": null,
+  "available": true
+ },
+ {
+  "id": "ACD_Hypersonic_112",
+  "name": "1x12 EVH 5150 G12H",
+  "models": "EVH 5150III 1x12 (Celestion G12H Anniversary)",
+  "category": "Cabinets",
+  "type": null,
+  "available": true
+ },
+ {
+  "id": "ACD_FenTwinEmi15",
+  "name": "1x15 Twin Custom",
+  "models": "Fender '65 Twin Custom 15 1x15 (Eminence)",
+  "category": "Cabinets",
+  "type": null,
+  "available": true
+ },
+ {
+  "id": "ACD_Evh412G12H30",
+  "name": "4x12 British G12H",
+  "models": "Marshall 1960A 4x12 (Celestion G12H-30)",
+  "category": "Cabinets",
+  "type": null,
+  "available": true
+ },
+ {
+  "id": "ACD_TwoRock2x12Vertical",
+  "name": "2x12 TR-1265B",
+  "models": "Two-Rock vertical 2x12 (WGS 12-65B speakers)",
+  "category": "Cabinets",
+  "type": null,
+  "available": false
+ },
+ {
+  "id": "ACD_Plumes",
+  "name": "Pinions",
+  "models": "EarthQuaker Devices Plumes",
+  "category": "Effects",
+  "type": "Overdrive",
+  "available": true
+ },
+ {
+  "id": "ACD_Blumes",
+  "name": "Runes",
+  "models": "EarthQuaker Devices Blumes",
+  "category": "Effects",
+  "type": "Bass Overdrive",
+  "available": true
+ },
+ {
+  "id": "ACD_Lightspeed",
+  "name": "Lightyear",
+  "models": "Greer Amplification Lightspeed",
+  "category": "Effects",
+  "type": "Overdrive",
+  "available": true
+ },
+ {
+  "id": "ACD_Rockman",
+  "name": "Rockbox 100",
+  "models": "Scholz Rockman X100 (1982 original, NOT MXR reissue)",
+  "category": "Effects",
+  "type": "Distortion",
+  "available": true
+ },
+ {
+  "id": "ACD_TCIntegratedPre",
+  "name": "Integrator Boost",
+  "models": "TC Electronic Integrated Preamplifier",
+  "category": "Effects",
+  "type": "Boost",
+  "available": true
+ },
+ {
+  "id": "ACD_TCIntegratedPreStatic",
+  "name": "Grunt Boost",
+  "models": "Fortin 33",
+  "category": "Effects",
+  "type": "Boost",
+  "available": true
+ },
+ {
+  "id": "ACD_SwordFuzz",
+  "name": "SwordFuzz",
+  "models": null,
+  "category": "Effects",
+  "type": "Fuzz",
+  "available": false
+ },
+ {
+  "id": "ACD_UA1176",
+  "name": "Seventy Sixer Compressor",
+  "models": "UREI 1176LN",
+  "category": "Effects",
+  "type": "Compressor",
+  "available": true
+ },
+ {
+  "id": "ACD_StepTremolo",
+  "name": "Step Tremolo",
+  "models": "Fender original (8-step sequencer engine)",
+  "category": "Effects",
+  "type": "Tremolo",
+  "available": true
+ },
+ {
+  "id": "ACD_SpectralDelay",
+  "name": "Prismatic Delay",
+  "models": "Fender original",
+  "category": "Effects",
+  "type": "Digital",
+  "available": true
+ },
+ {
+  "id": "ACD_StepFilterDelay",
+  "name": "Step Filter Delay",
+  "models": "Fender original (8-step sequencer engine)",
+  "category": "Effects",
+  "type": "Digital",
+  "available": true
+ },
+ {
+  "id": "ACD_SpectralReverb",
+  "name": "Spectral Reverb",
+  "models": "Fender original",
+  "category": "Effects",
+  "type": "Ambient",
+  "available": true
+ },
+ {
+  "id": "ACD_CirrostratusLite",
+  "name": "Cirrostratus Reverb",
+  "models": "Fender original",
+  "category": "Effects",
+  "type": "Ambient",
+  "available": true
+ },
+ {
+  "id": "ACD_Cirrostratus",
+  "name": "Cirrostratus Synthverb",
+  "models": "Fender original",
+  "category": "Effects",
+  "type": "Ambient",
+  "available": true
+ },
+ {
+  "id": "ACD_BloomfieldDriveConv",
+  "name": "Rock Springs Convolution",
+  "models": "Two-Rock Bloomfield Drive — convolution spring reverb",
+  "category": "Effects",
+  "type": "Spring",
+  "available": false
+ },
+ {
+  "id": "ACD_FenderSmallRoom",
+  "name": "Small Room Reverb",
+  "models": "Fender original",
+  "category": "Effects",
+  "type": "Room",
+  "available": false
+ },
+ {
+  "id": "ACD_StepFilter",
+  "name": "Step Filter",
+  "models": "Fender original (8-step sequencer engine)",
+  "category": "Effects",
+  "type": "Step Filter",
+  "available": true
+ },
+ {
+  "id": "ACD_LoFi",
+  "name": "Analog Lo-Fi",
+  "models": null,
+  "category": "Effects",
+  "type": "Lo-Fi",
+  "available": false
+ },
+ {
+  "id": "ACD_PitchSequencer",
+  "name": "Pitch Sequencer",
+  "models": "Fender original (8-step sequencer engine)",
+  "category": "Effects",
+  "type": "Pitch Shifter",
+  "available": true
+ },
+ {
+  "id": "ACD_FxLoop1",
+  "name": "FX Loop 1",
+  "models": "Fender utility — fixed analog effects loop 1 (pre-A/D, instrument path)",
+  "category": "FX Loops",
+  "type": null,
+  "available": true
+ },
+ {
+  "id": "ACD_FxLoop2",
+  "name": "FX Loop 2",
+  "models": "Fender utility — fixed analog effects loop 2 (pre-A/D, instrument path)",
+  "category": "FX Loops",
+  "type": null,
+  "available": true
+ },
+ {
+  "id": "ACD_FxLoop3",
+  "name": "FX Loop 3",
+  "models": "Fender utility — effects-loop send/return (routing)",
+  "category": "FX Loops",
+  "type": null,
+  "available": true
+ },
+ {
+  "id": "ACD_FxLoop4",
+  "name": "FX Loop 4",
+  "models": "Fender utility — effects-loop send/return (routing)",
+  "category": "FX Loops",
+  "type": null,
+  "available": true
+ },
+ {
+  "id": "ACD_FxLoop3_4",
+  "name": "FX Loop 3+4 Stereo",
+  "models": "Fender utility — combined stereo effects loop (routing)",
+  "category": "FX Loops",
+  "type": null,
+  "available": true
+ }
+]

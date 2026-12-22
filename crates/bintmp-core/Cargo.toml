@@ -1,0 +1,16 @@
+[package]
+name = "bintmp-core"
+description = "The Tone Master Pro's USB protocol, presets and block catalog."
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+repository.workspace = true
+
+[dependencies]
+hidapi = "2.6"
+lz4_flex = { version = "0.14", default-features = false, features = ["std", "safe-encode", "safe-decode"] }
+midir = "0.11"
+serde.workspace = true
+serde_json.workspace = true
+thiserror.workspace = true
