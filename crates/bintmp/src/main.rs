@@ -11,7 +11,8 @@ use crate::server::{Server, bank_name, describe};
 const USAGE: &str = "\
 bintmp              serve the Tone Master Pro over MCP on stdin and stdout
 bintmp --simulate   the same, for a unit that is not there
-bintmp check        connect, print what the unit says, and change nothing";
+bintmp check        connect, print what the unit says, and change nothing
+bintmp --version    print the version";
 
 #[tokio::main]
 async fn main() -> anyhow::Result<()> {
@@ -36,6 +37,10 @@ async fn main() -> anyhow::Result<()> {
         ["check"] => return check(&usb(data.join("backups"))),
         ["--help" | "-h"] => {
             println!("{USAGE}");
+            return Ok(());
+        }
+        ["--version" | "-V"] => {
+            println!("bintmp {}", env!("CARGO_PKG_VERSION"));
             return Ok(());
         }
         _ => bail!("{USAGE}"),
