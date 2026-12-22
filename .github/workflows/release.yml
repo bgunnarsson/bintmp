@@ -1,0 +1,130 @@
+name: Release
+
+# A tag makes a release. Run by hand, it builds the same archives and publishes
+# nothing.
+on:
+  push:
+    tags: ["v*"]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+env:
+  CARGO_TERM_COLOR: always
+
+jobs:
+  check:
+    name: Test
+    runs-on: macos-latest
+    steps:
+      - uses: actions/checkout@v7
+
+      - name: The tag, Cargo.toml and the changelog have to agree
+        run: |
+          crate=$(sed -n 's/^version = "\(.*\)"/\1/p' Cargo.toml)
+          if [ "$GITHUB_REF_TYPE" != "tag" ]; then
+            echo "Dry run of ${crate}. Nothing will be published."
+            exit 0
+          fi
+          if [ "${GITHUB_REF_NAME#v}" != "$crate" ]; then
+            echo "::error::The tag is ${GITHUB_REF_NAME} and Cargo.toml says ${crate}."
+            exit 1
+          fi
+          if ! grep -q "^## ${crate} " CHANGELOG.md; then
+            echo "::error::CHANGELOG.md has no section for ${crate}."
+            exit 1
+          fi
+
+      - name: Toolchain
+        run: |
+          rustup toolchain install stable --profile minimal --component clippy,rustfmt
+          rustup default stable
+
+      - run: cargo fmt --all --check
+      - run: cargo clippy --workspace --all-targets --locked -- -D warnings
+      - run: cargo test --workspace --locked
+
+  licenses:
+    name: Licences of the libraries
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - run: cargo install cargo-about --version 0.9.3 --locked --features cli
+      - run: cargo about generate --workspace --locked --fail about.hbs --output-file THIRD-PARTY-LICENSES.html
+      - uses: actions/upload-artifact@v7
+        with:
+          name: licenses
+          path: THIRD-PARTY-LICENSES.html
+          if-no-files-found: error
+
+  build:
+    name: ${{ matrix.platform }}
+    needs: licenses
+    runs-on: macos-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - platform: macos-arm64
+            target: aarch64-apple-darwin
+          - platform: macos-x86_64
+            target: x86_64-apple-darwin
+    steps:
+      - uses: actions/checkout@v7
+
+      - name: Toolchain
+        run: |
+          rustup toolchain install stable --profile minimal
+          rustup default stable
+          rustup target add ${{ matrix.target }}
+
+      - run: cargo build --release --locked --bin bintmp --target ${{ matrix.target }}
+
+      - uses: actions/download-artifact@v8
+        with:
+          name: licenses
+
+      - name: Archive
+        run: |
+          version=$(sed -n 's/^version = "\(.*\)"/\1/p' Cargo.toml)
+          staging="bintmp-${version}-${{ matrix.platform }}"
+          mkdir "$staging"
+          cp "target/${{ matrix.target }}/release/bintmp" "$staging/"
+          cp -R README.md CHANGELOG.md LICENSE NOTICE THIRD-PARTY-LICENSES.html docs "$staging/"
+          tar -czf "${staging}.tar.gz" "$staging"
+
+      - uses: actions/upload-artifact@v7
+        with:
+          name: ${{ matrix.platform }}
+          path: "*.tar.gz"
+          if-no-files-found: error
+
+  publish:
+    needs: [check, build]
+    if: github.ref_type == 'tag'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: actions/download-artifact@v8
+        with:
+          path: dist
+          pattern: macos-*
+          merge-multiple: true
+
+      - name: Checksums
+        working-directory: dist
+        run: sha256sum *.tar.gz > checksums.txt
+
+      - name: Publish
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          version="${GITHUB_REF_NAME#v}"
+          awk -v start="## ${version} " 'index($0, start) == 1 { on = 1; next } /^## / { on = 0 } on' \
+            CHANGELOG.md > notes.md
+          gh release create "$GITHUB_REF_NAME" --verify-tag \
+            --title "bintmp ${version}" --notes-file notes.md dist/*
