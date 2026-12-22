@@ -6,6 +6,10 @@ pub enum Error {
         "Another app is holding the Tone Master Pro. Quit Fender's Pro Control (or TMP Companion) and try again."
     )]
     Busy,
+    #[error(
+        "Linux does not let you use the Tone Master Pro yet. It needs a rule, once: https://github.com/bgunnarsson/bintmp/blob/main/docs/clients.md#on-linux"
+    )]
+    NoPermission,
     #[error("The Tone Master Pro is still starting up. Try again in about 20 seconds.")]
     NotReady,
     #[error("USB: {0}")]
