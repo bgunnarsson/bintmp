@@ -192,7 +192,7 @@ impl Unit {
             if settings.message(47).is_some() {
                 let fields = Message::new().uint(1, 0);
                 let fields = if self.scenes_discard {
-                    fields.uint(12, 1)
+                    fields.message(12, Message::new().uint(1, 1))
                 } else {
                     fields
                 };

@@ -246,9 +246,10 @@ impl Event {
             if let Some(firmware) = settings.message(2) {
                 return firmware.string(1).map(Event::Firmware);
             }
-            return settings
-                .message(48)
-                .map(|f| Event::ScenesDiscardEdits(f.uint(12) == 1));
+            let behaviour = settings.message(48)?.message(12);
+            return Some(Event::ScenesDiscardEdits(
+                behaviour.is_some_and(|b| b.uint(1) == 1),
+            ));
         }
         let connection = top.message(CONNECTION)?;
         if connection.message(2).is_some() {
