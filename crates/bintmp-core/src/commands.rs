@@ -77,10 +77,7 @@ impl Area {
                 ("isSdCardMountedRequest", "isSdCardMountedResponse"),
                 ("sdBackupFileListRequest", "sdBackupFileListResponse"),
             ],
-            Area::System => &[
-                ("systemInfoRequest", "systemInfoResponse"),
-                ("cpuTemperatureRequest", "cpuTemperatureResponse"),
-            ],
+            Area::System => &[("systemInfoRequest", "systemInfoResponse")],
         }
     }
 
@@ -272,7 +269,7 @@ pub static COMMANDS: &[Command] = &[
     command(
         "presetFootswitchModeLayout",
         Area::Footswitches,
-        "1 six presets, 2 three effects and three presets, 3 three presets and three effects",
+        "1 six presets, 2 three effects and three presets, 3 three presets and three effects. It can read 0 too, and what that shows is not known",
     ),
     command(
         "effectsFootswitchModeLayout",
@@ -287,7 +284,7 @@ pub static COMMANDS: &[Command] = &[
     command(
         "songsLabelDisplay",
         Area::Footswitches,
-        "1 label and preset, 2 label only",
+        "1 label and preset, 2 label only. It can read 0 too, and what that shows is not known",
     ),
     command("footswitchLeds", Area::Footswitches, ""),
     command(

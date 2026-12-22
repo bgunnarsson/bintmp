@@ -11,7 +11,7 @@ On one unit with firmware 1.8.87, connected to a Mac with Apple silicon:
 | Scenes | | create, load, rename, move, delete, settings of a block's own in one |
 | Footswitches and pedals | | assign, clear |
 | Preset | output level | tempo, routing |
-| The rest of the unit | | everything `read_unit`, `send_command` and `load_song` do |
+| The rest of the unit | everything `read_unit` reads | everything `send_command` and `load_song` do |
 | Controls | | everything `use_control` does |
 
 The simulator behaves the way

@@ -417,6 +417,8 @@ struct ReadUnit {
     area: UnitArea,
     /// Which song or setlist, from 1. Only for the song and setlist areas.
     slot: Option<u32>,
+    /// Only for block_presets, which is long without it: part of a model's id or of a block's name.
+    query: Option<String>,
 }
 
 #[derive(Clone, Copy, Deserialize, schemars::JsonSchema)]
@@ -454,7 +456,7 @@ enum UnitArea {
     UserIrs,
     /// Whether there is a card, and the backups on it.
     SdCard,
-    /// Versions, temperature and uptime.
+    /// Versions, uptime and restarts.
     System,
 }
 
@@ -1350,9 +1352,24 @@ impl Server {
         description = "Read a part of the unit outside its presets: settings, mixer, songs, setlists, saved blocks, impulse responses, the SD card and more. Settings carry the names of the commands that change them.",
         annotations(title = "Read the unit", read_only_hint = true)
     )]
-    async fn read_unit(&self, Parameters(ReadUnit { area, slot }): Parameters<ReadUnit>) -> Reply {
-        self.run(move |unit| unit.read(area.into(), slot).map(|read| read.to_string()))
-            .await
+    async fn read_unit(
+        &self,
+        Parameters(ReadUnit { area, slot, query }): Parameters<ReadUnit>,
+    ) -> Reply {
+        self.run(move |unit| {
+            let mut read = unit.read(area.into(), slot)?;
+            let blocks = read.pointer_mut("/allBlockPresetsResponse/blockPresetsMap");
+            if let (Some(Value::Object(blocks)), Some(query)) = (blocks, query) {
+                let query = query.to_lowercase();
+                let has = |text: &str| text.to_lowercase().contains(&query);
+                blocks.retain(|model, saved| {
+                    let mut saved = saved.as_array().into_iter().flatten();
+                    has(model) || saved.any(|block| block["name"].as_str().is_some_and(has))
+                });
+            }
+            Ok(read.to_string())
+        })
+        .await
     }
 
     #[tool(

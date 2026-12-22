@@ -89,7 +89,7 @@ cleared.
 
 | Tool | What it does | Takes |
 | --- | --- | --- |
-| `read_unit` | Read the settings, mixer, songs, setlists, saved blocks, impulse responses, SD card or versions | `area`, `slot` |
+| `read_unit` | Read the settings, mixer, songs, setlists, saved blocks, impulse responses, SD card or versions | `area`, `slot`, `query` |
 | `find_commands` | Find the commands that have no tool of their own | `query` |
 | `send_command` | Send one of them, and say what it changed | `command`, `fields`, `confirm` |
 | `use_control` | Press a footswitch, open the tuner, tap the tempo, run the looper, or move the master volume or an expression pedal, over MIDI. The unit does not confirm it | `control`, `value` (0 to 127) |
