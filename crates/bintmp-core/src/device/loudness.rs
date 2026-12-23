@@ -36,8 +36,10 @@ impl Guitar {
             Self::Humbucker => include_bytes!("../../data/guitar-humbucker.wav"),
         };
         file[HEADER..]
-            .chunks_exact(2)
-            .map(|s| f32::from(i16::from_le_bytes([s[0], s[1]])) / 32768.0)
+            .as_chunks()
+            .0
+            .iter()
+            .map(|sample| f32::from(i16::from_le_bytes(*sample)) / 32768.0)
             .collect()
     }
 }
