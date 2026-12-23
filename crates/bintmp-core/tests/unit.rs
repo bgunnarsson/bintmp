@@ -5,7 +5,7 @@ use std::{fs, path::PathBuf, time::Duration};
 use bintmp_core::{
     Device, Error,
     commands::Area,
-    device::{Function, Look, Pedal, Range, Switch, Unit},
+    device::{Function, Guitar, Look, Pedal, Range, Switch, Unit},
     message::{BASE_SCENE, Bank},
     preset::Preset,
     session::Location,
@@ -27,9 +27,10 @@ impl Rig {
         fs::create_dir_all(&folder).unwrap();
         let simulator = Simulator::default();
         let unit = simulator.clone();
+        let audio = simulator.audio();
         Self {
             simulator,
-            device: Device::new(move || unit.connect(), folder.join("backups")),
+            device: Device::new(move || unit.connect(), audio, folder.join("backups")),
             folder,
         }
     }
@@ -408,7 +409,7 @@ fn an_edit_that_lands_does_not_hide_one_that_did_not() {
             lost: false,
         }))
     };
-    rig.device = Device::new(open, rig.folder.join("backups"));
+    rig.device = Device::new(open, rig.simulator.audio(), rig.folder.join("backups"));
 
     assert!(matches!(
         rig.run(|u| u.insert("G1", None, "ACD_KlonCentaur")),
@@ -422,6 +423,43 @@ fn an_edit_that_lands_does_not_hide_one_that_did_not() {
 
     rig.run(|u| u.load(user(1), true)).unwrap();
     rig.run(|u| u.save(4, None)).unwrap();
+}
+
+#[test]
+fn scenes_are_measured_and_left_as_they_were() {
+    let rig = Rig::new("loudness");
+    rig.run(|u| u.load_scene(1, false)).unwrap();
+    let before = rig.run(|u| u.playing()).unwrap();
+    let measured = rig
+        .run(|u| u.measure(&[0, 1, BASE_SCENE], Guitar::SingleCoil))
+        .unwrap();
+    // The amp is at 0.35 in Rhythm and in the base scene, and at 0.45 in Lead.
+    let louder = measured[1].lufs - measured[0].lufs;
+    assert!((louder - 20.0 * (0.45f64 / 0.35).log10()).abs() < 0.05);
+    assert!((measured[2].lufs - measured[0].lufs).abs() < 0.05);
+    assert!(!rig.simulator.reamping());
+    let after = rig.run(|u| u.playing()).unwrap();
+    assert_eq!(after.scene(), 1);
+    assert!((after.level().unwrap() - before.level().unwrap()).abs() < 1e-4);
+
+    // The preset level counts, and turning it down to measure does not.
+    rig.run(|u| u.set_level(0.64)).unwrap();
+    let again = rig.run(|u| u.measure(&[1], Guitar::SingleCoil)).unwrap();
+    assert!((again[0].lufs - measured[1].lufs - 6.02).abs() < 0.05);
+
+    assert!(rig.run(|u| u.measure(&[7], Guitar::Humbucker)).is_err());
+}
+
+#[test]
+fn a_silent_scene_is_an_error_and_leaves_the_guitar_on() {
+    let rig = Rig::new("silent");
+    rig.run(|u| u.load(user(3), false)).unwrap();
+    let silent = rig.run(|u| u.measure(&[0, 2], Guitar::Humbucker));
+    assert!(matches!(silent, Err(Error::Sound(m)) if m.contains("silence")));
+    assert!(!rig.simulator.reamping());
+    let after = rig.run(|u| u.playing()).unwrap();
+    assert_eq!(after.scene(), BASE_SCENE);
+    assert!((after.level().unwrap() - 0.32).abs() < 1e-4);
 }
 
 #[test]

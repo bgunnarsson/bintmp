@@ -99,6 +99,8 @@ changes nothing, so it tells a problem with the unit from one with the client.
 | macOS says bintmp cannot be opened, or that Apple could not check it | Download it with the [commands in the README](../README.md#install) instead of a browser |
 | Another app is holding the Tone Master Pro | Quit Pro Control and TMP Companion. Another client may be using bintmp: it lets go a minute after its last call, or at once when asked to release the unit |
 | The Tone Master Pro is still starting up | Wait about 20 seconds |
+| Sound: only silence came back | On a Mac, let the app that runs bintmp use the microphone, in System Settings under Privacy & Security, and restart it. Otherwise look for a mute on USB 1/2 or a solo elsewhere in the unit's mixer |
+| Sound: the computer does not offer the Tone Master Pro with 4 channels | Set the unit to 4 channels and 48000 Hz in the computer's sound settings. On Linux, quit what else is using its sound |
 | bintmp knows firmware …, as a warning in `status` | See [Firmware](hardware.md#firmware) |
 
 When `check` works and the client shows no tools, look at the path in its

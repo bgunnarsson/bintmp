@@ -38,6 +38,7 @@ The tests use a simulated unit and need no hardware. CI runs the same commands.
 | `device.rs` | Every operation, with its checks before and after |
 | `sim.rs` | The simulated unit |
 | `midi.rs` | Control changes over USB MIDI |
+| `audio.rs` | Sound to and from the unit over USB |
 
 `crates/bintmp` is the MCP server: `server.rs` has the tools and `main.rs` the
 command line.

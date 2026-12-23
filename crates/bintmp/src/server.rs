@@ -5,7 +5,7 @@ use std::{fs, path::PathBuf, sync::Arc};
 use bintmp_core::{
     Device, Error, catalog,
     commands::{self, Area, Guard},
-    device::{Function, Look, Pedal, Range, Switch, Unit, is_empty},
+    device::{Function, Guitar, Look, Pedal, Range, Switch, Unit, is_empty},
     message::{BASE_SCENE, Bank},
     midi,
     preset::{Block, Preset, same},
@@ -511,6 +511,32 @@ struct SendCommand {
     fields: Map<String, Value>,
     /// Only for a command that takes something away: the name or words it asks for, once the user has agreed.
     confirm: Option<String>,
+}
+
+#[derive(Deserialize, schemars::JsonSchema)]
+struct MeasureLoudness {
+    /// Their names, their numbers from 1, or "base". Leave out for the base scene and every other.
+    scenes: Option<Vec<String>>,
+    /// The kind of guitar that plays. Pick the one nearest to the user's.
+    #[serde(default)]
+    pickups: Pickups,
+}
+
+#[derive(Clone, Copy, Default, Deserialize, schemars::JsonSchema)]
+#[serde(rename_all = "snake_case")]
+enum Pickups {
+    #[default]
+    SingleCoil,
+    Humbucker,
+}
+
+impl From<Pickups> for Guitar {
+    fn from(pickups: Pickups) -> Self {
+        match pickups {
+            Pickups::SingleCoil => Guitar::SingleCoil,
+            Pickups::Humbucker => Guitar::Humbucker,
+        }
+    }
 }
 
 #[derive(Deserialize, schemars::JsonSchema)]
@@ -1198,6 +1224,53 @@ impl Server {
     }
 
     #[tool(
+        description = "Measure how loud scenes of the preset playing now are, by playing a recorded guitar through them over USB. Use it to match scenes: each has its LUFS, its peak, and how much louder it is than the first one. It takes 8 seconds a scene, and meanwhile the unit plays the recording quietly and the user's guitar is silent, so tell the user first. It changes no setting, but the unit counts the preset as edited afterwards.",
+        annotations(
+            title = "Measure loudness",
+            read_only_hint = false,
+            destructive_hint = false
+        )
+    )]
+    async fn measure_loudness(
+        &self,
+        Parameters(MeasureLoudness { scenes, pickups }): Parameters<MeasureLoudness>,
+    ) -> Reply {
+        self.run(move |unit| {
+            let preset = unit.playing()?;
+            let slots = match scenes {
+                Some(scenes) if scenes.is_empty() => {
+                    return Err(Error::Invalid("Say which scenes to measure.".into()));
+                }
+                Some(scenes) => scenes
+                    .iter()
+                    .map(|scene| find_scene(&preset, scene))
+                    .collect::<Result<Vec<_>, _>>()?,
+                None => [BASE_SCENE]
+                    .into_iter()
+                    .chain(0..preset.scenes().len() as u32)
+                    .collect(),
+            };
+            let measured = unit.measure(&slots, pickups.into())?;
+            let tenths = |db: f64| (db * 10.0).round() / 10.0;
+            let names = preset.scenes();
+            let loudness: Vec<_> = slots
+                .iter()
+                .zip(&measured)
+                .map(|(slot, loudness)| {
+                    json!({
+                        "scene": names.get(*slot as usize).unwrap_or(&"base"),
+                        "lufs": tenths(loudness.lufs),
+                        "peak_dbfs": tenths(loudness.peak_dbfs),
+                        "louder_than_first_db": tenths(loudness.lufs - measured[0].lufs),
+                    })
+                })
+                .collect();
+            Ok(json!({ "loudness": loudness }).to_string())
+        })
+        .await
+    }
+
+    #[tool(
         description = "Set the tempo that delays and modulation follow. Not saved.",
         annotations(
             title = "Set the tempo",
@@ -1782,11 +1855,13 @@ fn absolute(path: PathBuf) -> Result<PathBuf, String> {
 
 #[cfg(test)]
 mod tests {
+    use bintmp_core::audio::UsbAudio;
+
     use super::*;
 
     #[tokio::test]
     async fn status_answers_without_a_unit() {
-        let device = Device::new(|| Err(Error::NotFound), PathBuf::new());
+        let device = Device::new(|| Err(Error::NotFound), UsbAudio, PathBuf::new());
         let server = Server::new(device, PathBuf::new(), false);
         let status: Value = serde_json::from_str(&server.status().await.unwrap()).unwrap();
         assert_eq!(status["connected"], false);

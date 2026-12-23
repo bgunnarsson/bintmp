@@ -113,7 +113,7 @@ No unit at hand? [Try it with a simulated one](docs/clients.md#without-a-unit).
 | Presets | list, load, read, rename, save, clear, export, import |
 | Blocks | add, replace, move, remove, bypass, change any setting, use saved ones |
 | Scenes | create, copy, rename, move, delete, switch, change a block in one scene |
-| Sound of a preset | output level, tempo, routing, FX loops, amp control |
+| Sound of a preset | output level, loudness of each scene, tempo, routing, FX loops, amp control |
 | Footswitches and pedals | assign scenes, blocks, settings, the looper and MIDI, with labels and colors |
 | Songs and setlists | make, fill, order, load, remove |
 | The unit | global settings, mixer, global EQ, tuner, looper, saved blocks, favorites, backups to the SD card |
@@ -123,8 +123,8 @@ No unit at hand? [Try it with a simulated one](docs/clients.md#without-a-unit).
 
 ## What it cannot do
 
-- **Hear.** It knows the settings and the gear they stand for. You are the one
-  listening.
+- **Hear.** It can measure how loud a scene is, and otherwise knows only the settings
+  and the gear they stand for. You are the one listening.
 - **Add an impulse response, join a Wi-Fi network or update the firmware.**
   [What it leaves out](docs/tools.md#what-it-leaves-out) says why.
 

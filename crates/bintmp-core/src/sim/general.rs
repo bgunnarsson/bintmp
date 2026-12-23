@@ -72,6 +72,9 @@ impl General {
                     .map_or_else(|| vec![error()], |()| Vec::new()),
             );
         }
+        if name == "reampModeActive" {
+            self.answers.get_mut("reAmpModeChanged")?["isActive"] = value.clone();
+        }
         self.set(name, value).then(Vec::new)
     }
 

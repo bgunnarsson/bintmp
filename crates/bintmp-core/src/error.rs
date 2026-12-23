@@ -16,6 +16,8 @@ pub enum Error {
     Usb(String),
     #[error("MIDI: {0}")]
     Midi(String),
+    #[error("Sound: {0}.")]
+    Sound(String),
     #[error("The Tone Master Pro closed the connection.")]
     Closed,
     #[error("The Tone Master Pro did not answer: {0}.")]

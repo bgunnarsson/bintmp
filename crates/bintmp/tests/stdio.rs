@@ -100,7 +100,7 @@ fn every_tool_says_whether_it_writes() {
     let mut client = Client::new("tools");
     let tools = client.request("tools/list", json!({}))["tools"].clone();
     let tools = tools.as_array().unwrap();
-    assert_eq!(tools.len(), 37);
+    assert_eq!(tools.len(), 38);
     let reference = include_str!("../../../docs/tools.md");
     for tool in tools {
         let row = format!("| `{}` |", tool["name"].as_str().unwrap());
@@ -226,6 +226,19 @@ fn a_footswitch_whose_block_is_gone_is_named() {
         }),
     );
     assert!(after["assignments_without_a_block"].is_null(), "{after}");
+}
+
+#[test]
+fn scenes_are_compared_by_loudness() {
+    let mut client = Client::new("loudness");
+    let measured = client.json("measure_loudness", json!({ "scenes": ["Rhythm", "2"] }));
+    let loudness = measured["loudness"].as_array().unwrap();
+    assert_eq!(loudness[0]["scene"], "Rhythm");
+    assert_eq!(loudness[1]["scene"], "Lead");
+    assert_eq!(loudness[1]["louder_than_first_db"], 2.2);
+    let all = client.json("measure_loudness", json!({ "pickups": "humbucker" }));
+    assert_eq!(all["loudness"].as_array().unwrap().len(), 5);
+    assert_eq!(all["loudness"][0]["scene"], "base");
 }
 
 #[test]

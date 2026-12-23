@@ -1,6 +1,7 @@
 //! Talks to a Fender Tone Master Pro over USB: the wire protocol, the session it needs
 //! kept alive, and what a preset holds.
 
+pub mod audio;
 pub mod catalog;
 pub mod commands;
 pub mod device;

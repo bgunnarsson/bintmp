@@ -2,8 +2,8 @@ bintmp is independent of Fender. Fender, Tone Master Pro and the other product
 names in the catalog belong to their owners and are used only to say what works
 with what.
 
-The USB protocol, the block catalog, the block limits and the simulated presets
-come from TMP Companion (https://github.com/pcavadas/tmp-companion), used under
+The USB protocol, the block catalog, the block limits, the simulated presets and
+the recorded guitars come from TMP Companion (https://github.com/pcavadas/tmp-companion), used under
 this licence:
 
 MIT License

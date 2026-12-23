@@ -11,7 +11,7 @@ On one unit with firmware 1.8.87, connected to a Mac with Apple silicon:
 | Scenes | create, load, delete, change settings in one | copy, rename, move, `edit_block_in_scene` |
 | Footswitches | assign a scene, clear | everything else they can do |
 | Pedals | | assign, clear |
-| Preset | output level, tempo | routing |
+| Preset | output level, tempo | routing, `measure_loudness` |
 | The rest of the unit | everything `read_unit` reads, and the commands `assignSongPreset` and `reampModeActive` | every other command, and `load_song` |
 | Controls | | everything `use_control` does |
 

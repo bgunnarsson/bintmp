@@ -16,9 +16,11 @@ use std::{
 use serde_json::{Map, Value, json};
 
 use crate::{
-    Error, Result, catalog,
+    Error, Result,
+    audio::Audio,
+    catalog,
     message::{BASE_SCENE, CONNECTION, PRESET, SETTINGS, message},
-    preset::{Landing, Preset},
+    preset::{Block, Landing, Preset},
     protocol,
     transport::Transport,
     wire::{Fields, Message, Reassembler, Report, deflate, frame, inflate, xor_preset},
@@ -31,6 +33,9 @@ const DRAIN: u64 = 3;
 /// The simulated unit. Its presets outlive a connection, as the real one's do.
 #[derive(Clone)]
 pub struct Simulator(Arc<Mutex<Unit>>);
+
+/// Plays through the simulated preset, which only turns the guitar up and down.
+struct Sound(Arc<Mutex<Unit>>);
 
 struct Connection {
     unit: Arc<Mutex<Unit>>,
@@ -79,6 +84,15 @@ impl Simulator {
             replies: VecDeque::new(),
             heard: None,
         }))
+    }
+
+    pub fn audio(&self) -> impl Audio + use<> {
+        Sound(self.0.clone())
+    }
+
+    /// Whether the unit takes its sound from the computer, and not from the guitar.
+    pub fn reamping(&self) -> bool {
+        self.unit().general.setting("reampModeActive") == true
     }
 
     /// Set the unit to throw unsaved edits away when the scene changes.
@@ -161,6 +175,27 @@ impl Transport for Connection {
             std::thread::sleep(timeout);
         }
         Ok(self.replies.pop_front())
+    }
+}
+
+impl Audio for Sound {
+    fn play(&self, guitar: &[f32]) -> Result<Vec<f32>> {
+        let unit = self.0.lock().expect("no simulated call panicked");
+        let preset = Preset::new(unit.overlaid());
+        let amps = preset.blocks().into_iter().filter(|b| {
+            let bypassed = b.parameters.get("bypass");
+            bypassed != Some(&json!(true))
+        });
+        let level = |b: Block| b.parameters.get("outputLevel").and_then(Value::as_f64);
+        let gain = amps.filter_map(level).product::<f64>() * preset.level().unwrap_or_default();
+        let live = unit.general.setting("reampModeActive") == true;
+        let heard = guitar.iter().enumerate().flat_map(|(i, sample)| {
+            // Without the guitar there is only the unit's own noise, which never changes.
+            let noise = if i % 48 < 24 { 0.001 } else { -0.001 };
+            let sample = if live { *sample } else { noise };
+            [sample * gain as f32; 2]
+        });
+        Ok(heard.collect())
     }
 }
 
@@ -570,7 +605,7 @@ impl Unit {
     }
 
     /// The preset with the current scene laid over it.
-    fn playing(&self) -> Vec<u8> {
+    fn overlaid(&self) -> Value {
         let mut playing = self.working.clone();
         let scene = self.working["lastLoadedScene"].as_u64().unwrap_or_default() as usize;
         let groups = playing["audioGraph"]["guitarNodes"].as_object_mut();
@@ -583,7 +618,11 @@ impl Unit {
                 }
             }
         }
-        let block = deflate(playing.to_string().as_bytes());
+        playing
+    }
+
+    fn playing(&self) -> Vec<u8> {
+        let block = deflate(self.overlaid().to_string().as_bytes());
         message(PRESET, 3, Message::new().bytes(1, &block))
     }
 

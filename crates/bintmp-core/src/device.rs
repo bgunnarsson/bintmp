@@ -5,7 +5,10 @@ use std::{
     fs,
     io::Write,
     path::{Path, PathBuf},
-    sync::mpsc::{self, RecvTimeoutError},
+    sync::{
+        Arc,
+        mpsc::{self, RecvTimeoutError},
+    },
     thread,
     time::{Duration, Instant, SystemTime, UNIX_EPOCH},
 };
@@ -14,7 +17,9 @@ use serde::Serialize;
 use serde_json::Value;
 
 use crate::{
-    Error, Result, catalog, invalid,
+    Error, Result,
+    audio::Audio,
+    catalog, invalid,
     message::{self, BASE_SCENE, Bank, Event, Setting},
     preset::{Block, Landing, Preset, same},
     session::{LAPSE, Location, Session, State},
@@ -24,8 +29,10 @@ use crate::{
 mod arrange;
 mod assign;
 mod general;
+mod loudness;
 
 pub use assign::{Function, Look, Pedal, Range, Switch};
+pub use loudness::{Guitar, Loudness};
 
 /// How long an unused connection is kept, before Pro Control may have the unit again.
 const IDLE: Duration = Duration::from_secs(60);
@@ -39,11 +46,13 @@ pub struct Device(mpsc::Sender<Job>);
 impl Device {
     pub fn new(
         open: impl Fn() -> Result<Box<dyn Transport>> + Send + 'static,
+        audio: impl Audio + 'static,
         backups: PathBuf,
     ) -> Self {
         let (jobs, queue) = mpsc::channel::<Job>();
         let mut unit = Unit {
             open: Box::new(open),
+            audio: Arc::new(audio),
             backups,
             session: None,
             released: None,
@@ -106,6 +115,7 @@ pub struct Saved {
 
 pub struct Unit {
     open: Open,
+    audio: Arc<dyn Audio>,
     backups: PathBuf,
     session: Option<Session>,
     /// When the last connection sent its last report.

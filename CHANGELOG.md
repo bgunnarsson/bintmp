@@ -16,6 +16,8 @@ how a tool is called.
 - `status` answers `connected: false` and says why when there is no unit to talk to,
   instead of failing.
 - `move_preset` is marked as destructive, so that clients can ask before it.
+- `measure_loudness` says how loud each scene is, by playing a recorded guitar through
+  the preset over USB. It has only been tried on the simulated unit.
 
 ## 0.1.1 (2026-12-23)
 

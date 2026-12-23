@@ -3,7 +3,7 @@
 mod server;
 
 use anyhow::{Context, bail};
-use bintmp_core::{Device, message::Bank, sim::Simulator, transport::Usb};
+use bintmp_core::{Device, audio::UsbAudio, message::Bank, sim::Simulator, transport::Usb};
 use rmcp::ServiceExt;
 
 use crate::server::{Server, bank_name, describe};
@@ -21,7 +21,7 @@ async fn main() -> anyhow::Result<()> {
     let data = dirs::home_dir()
         .context("There is no home folder to keep backups in.")?
         .join(".local/share/bintmp");
-    let usb = |backups| Device::new(|| Ok(Box::new(Usb::open()?)), backups);
+    let usb = |backups| Device::new(|| Ok(Box::new(Usb::open()?)), UsbAudio, backups);
 
     let server = match args[..] {
         [] => {
@@ -31,7 +31,8 @@ async fn main() -> anyhow::Result<()> {
         ["--simulate"] => {
             let backups = data.join("simulated-backups");
             let simulator = Simulator::default();
-            let device = Device::new(move || simulator.connect(), backups.clone());
+            let audio = simulator.audio();
+            let device = Device::new(move || simulator.connect(), audio, backups.clone());
             Server::new(device, backups, true)
         }
         ["check"] => return check(&usb(data.join("backups"))),
