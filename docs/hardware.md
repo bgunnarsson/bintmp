@@ -7,11 +7,12 @@ On one unit with firmware 1.8.87, connected to a Mac with Apple silicon:
 | | Works on the unit | Only simulated so far |
 | --- | --- | --- |
 | Presets | status, list, load, read, rename, save, save over, clear, export | import, move |
-| Blocks | add, remove, change settings | replace, move, use a saved one |
-| Scenes | | create, load, rename, move, delete, settings of a block's own in one |
-| Footswitches and pedals | | assign, clear |
-| Preset | output level | tempo, routing |
-| The rest of the unit | everything `read_unit` reads | everything `send_command` and `load_song` do |
+| Blocks | add, replace, remove, change settings | move, use a saved one |
+| Scenes | create, load, delete, change settings in one | copy, rename, move, `edit_block_in_scene` |
+| Footswitches | assign a scene, clear | everything else they can do |
+| Pedals | | assign, clear |
+| Preset | output level, tempo | routing |
+| The rest of the unit | everything `read_unit` reads, and the commands `assignSongPreset` and `reampModeActive` | every other command, and `load_song` |
 | Controls | | everything `use_control` does |
 
 The simulator behaves the way
