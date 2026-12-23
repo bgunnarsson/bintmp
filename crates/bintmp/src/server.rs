@@ -649,9 +649,10 @@ impl Server {
     )]
     async fn status(&self) -> Reply {
         let simulated = self.simulated;
-        self.run(move |unit| {
+        let status = self.ask(move |unit| {
             let state = unit.state()?;
             let mut status = json!({
+                "connected": true,
                 "firmware": state.firmware,
                 "preset": state.name,
                 "bank": state.loaded.map(|l| bank_name(l.bank)),
@@ -669,8 +670,13 @@ impl Server {
                 status["simulated"] = json!(true);
             }
             Ok(status.to_string())
-        })
-        .await
+        });
+        match status.await? {
+            Err(why @ (Error::NotFound | Error::Busy | Error::NoPermission | Error::NotReady)) => {
+                Ok(json!({ "connected": false, "why": why.to_string() }).to_string())
+            }
+            status => status.map_err(|e| e.to_string()),
+        }
     }
 
     #[tool(
@@ -1474,10 +1480,17 @@ impl Server {
         &self,
         operation: impl FnOnce(&mut Unit) -> Result<String, Error> + Send + 'static,
     ) -> Reply {
+        self.ask(operation).await?.map_err(|e| e.to_string())
+    }
+
+    /// The outer error is bintmp's own, and the inner one is about the unit.
+    async fn ask(
+        &self,
+        operation: impl FnOnce(&mut Unit) -> Result<String, Error> + Send + 'static,
+    ) -> Result<Result<String, Error>, String> {
         let device = self.device.clone();
         tokio::task::spawn_blocking(move || device.run(operation))
             .await
-            .map_err(|e| e.to_string())?
             .map_err(|e| e.to_string())
     }
 }
@@ -1765,4 +1778,19 @@ fn absolute(path: PathBuf) -> Result<PathBuf, String> {
         return Err("Give the full path of the file.".into());
     }
     Ok(path)
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[tokio::test]
+    async fn status_answers_without_a_unit() {
+        let device = Device::new(|| Err(Error::NotFound), PathBuf::new());
+        let server = Server::new(device, PathBuf::new(), false);
+        let status: Value = serde_json::from_str(&server.status().await.unwrap()).unwrap();
+        assert_eq!(status["connected"], false);
+        assert!(status["why"].as_str().unwrap().contains("plugged in"));
+        assert!(server.release().await.is_ok());
+    }
 }

@@ -13,6 +13,8 @@ how a tool is called.
   changed instead of the whole preset. `get_preset` still gives all of it.
 - `replace_block`, `remove_block` and `get_preset` list the footswitches and pedals whose
   block is not in the preset anymore, as `assignments_without_a_block`.
+- `status` answers `connected: false` and says why when there is no unit to talk to,
+  instead of failing.
 
 ## 0.1.1 (2026-12-23)
 
