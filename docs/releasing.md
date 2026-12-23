@@ -7,8 +7,8 @@ For the maintainer.
 1. Settle what the README promises. The right-hand column in
    [What has been tested](hardware.md#what-has-been-tested) is what a first user
    will hit.
-2. Run the Release workflow by hand from the Actions tab. It builds the archives
-   and publishes nothing.
+2. Run the Release workflow by hand from the Actions tab, and
+   `scripts/release-mac.sh` on a Mac. They build the archives and publish nothing.
 3. Make the repository public, and look over the history first: it goes public
    too, author addresses included.
 4. Turn on private vulnerability reporting in the repository's security
@@ -33,10 +33,21 @@ For the maintainer.
    git push origin main v0.1.0
    ```
 
-The tag builds one download each for Mac, Windows and Linux, starts each on its
-own system, and publishes them with checksums. The README links to the latest
-ones by name, so do not rename them.
-It is refused when the tag, `Cargo.toml` and the changelog disagree, or when a
+4. Wait for the Release workflow, then add the Mac download on a Mac:
+
+   ```sh
+   scripts/release-mac.sh v0.1.0
+   ```
+
+The tag builds the downloads for Windows and Linux, starts each on its own
+system, and puts them in a draft release with checksums. The script tests and
+builds the same tag for both kinds of Mac, adds that download, and publishes the
+release. Nobody sees a release without its Mac download, and none waits for GitHub
+to find a free Mac. Without a tag, the script builds and checks what is committed
+and uploads nothing.
+
+The README links to the latest downloads by name, so do not rename them.
+The workflow stops when the tag, `Cargo.toml` and the changelog disagree, or when a
 library has a licence that `about.toml` does not list.
 
 The programs are not signed. macOS blocks one that was downloaded with a

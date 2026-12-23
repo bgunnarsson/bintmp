@@ -1,7 +1,9 @@
 name: Release
 
-# A tag makes a release. Run by hand, it builds the same archives and publishes
-# nothing.
+# A tag makes a draft release with the Linux and Windows downloads, which
+# scripts/release-mac.sh adds the Mac's to and publishes. GitHub can take longer to
+# find a free Mac than it takes to build on one. Run by hand, this builds the same
+# archives and makes no release.
 on:
   push:
     tags: ["v*"]
@@ -69,16 +71,13 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - system: macos
-            runner: macos-latest
-            targets: aarch64-apple-darwin x86_64-apple-darwin
           # The oldest Ubuntu there is a runner for, so that it starts on older systems.
           - system: linux
             runner: ubuntu-22.04
-            targets: x86_64-unknown-linux-gnu
+            target: x86_64-unknown-linux-gnu
           - system: windows
             runner: windows-latest
-            targets: x86_64-pc-windows-msvc
+            target: x86_64-pc-windows-msvc
     defaults:
       run:
         shell: bash
@@ -93,16 +92,13 @@ jobs:
         run: |
           rustup toolchain install stable --profile minimal
           rustup default stable
-          rustup target add ${{ matrix.targets }}
+          rustup target add ${{ matrix.target }}
 
       - name: Build
         run: |
           mkdir bintmp
-          for target in ${{ matrix.targets }}; do
-            cargo build --release --locked --bin bintmp --target "$target"
-          done
+          cargo build --release --locked --bin bintmp --target ${{ matrix.target }}
           case ${{ matrix.system }} in
-            macos) lipo -create target/*/release/bintmp -output bintmp/bintmp ;;
             linux) cp target/*/release/bintmp bintmp/ ;;
             windows) cp target/*/release/bintmp.exe bintmp/ ;;
           esac
@@ -113,10 +109,6 @@ jobs:
           hello='{"jsonrpc":"2.0","id":1,"method":"initialize","params":{"protocolVersion":"2025-06-18","capabilities":{},"clientInfo":{"name":"release","version":"0"}}}'
           echo "$hello" | bintmp/bintmp --simulate | grep -q '"name":"bintmp"'
           case ${{ matrix.system }} in
-            macos)
-              lipo bintmp/bintmp -verify_arch arm64 x86_64
-              needs=$(otool -L bintmp/bintmp | awk '/^\t/ { print $1 }')
-              allowed='^(/System/Library/|/usr/lib/)' ;;
             linux)
               needs=$(objdump -p bintmp/bintmp | awk '/NEEDED/ { print $2 }')
               allowed='^(libc|libm|libgcc_s|libudev|libasound|ld-linux-x86-64)\.so' ;;
@@ -141,7 +133,6 @@ jobs:
           cp LICENSE NOTICE THIRD-PARTY-LICENSES.html bintmp/
           case ${{ matrix.system }} in
             linux) tar -czf bintmp-linux.tar.gz bintmp ;;
-            macos) zip -r bintmp-macos.zip bintmp ;;
             windows) 7z a bintmp-windows.zip bintmp ;;
           esac
 
@@ -149,11 +140,12 @@ jobs:
         with:
           name: build-${{ matrix.system }}
           path: |
-            bintmp-*.zip
-            bintmp-*.tar.gz
+            bintmp-windows.zip
+            bintmp-linux.tar.gz
           if-no-files-found: error
 
-  publish:
+  draft:
+    name: Draft the release
     needs: [check, build]
     if: github.ref_type == 'tag'
     runs-on: ubuntu-latest
@@ -172,12 +164,12 @@ jobs:
         working-directory: dist
         run: sha256sum * > ../checksums.txt && mv ../checksums.txt .
 
-      - name: Publish
+      - name: Draft
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
           version="${GITHUB_REF_NAME#v}"
           awk -v start="## ${version} " 'index($0, start) == 1 { on = 1; next } /^## / { on = 0 } on' \
             CHANGELOG.md > notes.md
-          gh release create "$GITHUB_REF_NAME" --verify-tag \
+          gh release create "$GITHUB_REF_NAME" --draft --verify-tag \
             --title "bintmp ${version}" --notes-file notes.md dist/*
