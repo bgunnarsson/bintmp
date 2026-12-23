@@ -802,7 +802,7 @@ impl Server {
     }
 
     #[tool(
-        description = "Add a scene to the preset playing now, made from how it sounds. Not saved. Then load it, and use edit_block_in_scene to give blocks settings of their own there. Put it on a footswitch with assign_footswitch.",
+        description = "Add a scene to the preset playing now, made from how it sounds. Not saved. It gets its own copy of every block's settings, so changes made in the base scene afterwards do not reach it. Load it to change it. Put it on a footswitch with assign_footswitch.",
         annotations(
             title = "Create a scene",
             read_only_hint = false,
@@ -880,7 +880,7 @@ impl Server {
     }
 
     #[tool(
-        description = "Give a block settings of its own in the current scene, so changes to it stay in that scene, or take them away again. Blocks without them share their settings with every scene.",
+        description = "Give a block settings of its own in the current scene, so changes to it stay in that scene, or take them away again. Blocks without them follow the base scene. A scene made with create_scene has them for every block already.",
         annotations(
             title = "Edit a block per scene",
             read_only_hint = false,
@@ -926,7 +926,7 @@ impl Server {
     }
 
     #[tool(
-        description = "Add a block to the preset playing now, with its default settings. Only in the base scene. Not saved.",
+        description = "Add a block to the preset playing now, with its default settings. Only in the base scene. Not saved. It is turned on in every scene, so turn it off in those that should not have it.",
         annotations(
             title = "Add a block",
             read_only_hint = false,
@@ -949,7 +949,7 @@ impl Server {
     }
 
     #[tool(
-        description = "Swap a block for another model, with its default settings. Only in the base scene. Not saved. Footswitches and scenes that used the old block may lose track of it.",
+        description = "Swap a block for another model, with its default settings. Only in the base scene. Not saved. The new one is turned on in every scene, and footswitches that used the old block may lose track of it.",
         annotations(
             title = "Replace a block",
             read_only_hint = false,

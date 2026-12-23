@@ -353,23 +353,22 @@ impl Unit {
             103 => {
                 let name = f.string(1)?;
                 let groups = self.working["audioGraph"]["guitarNodes"].as_object()?;
-                let shared: Map<_, _> = groups
+                let own: Map<_, _> = groups
                     .iter()
                     .map(|(group, nodes)| {
                         let nodes = nodes.as_array().into_iter().flatten();
-                        let bypasses: Map<_, _> = nodes
+                        let copies: Map<_, _> = nodes
                             .filter_map(|n| {
-                                let bypass = &n["dspUnitParameters"]["bypass"];
-                                let entry = json!({ "dspUnitParameters": { "bypass": bypass } });
+                                let entry = json!({ "dspUnitParameters": n["dspUnitParameters"] });
                                 Some((n["nodeId"].as_str()?.to_owned(), entry))
                             })
                             .collect();
-                        (group.clone(), Value::Object(bypasses))
+                        (group.clone(), Value::Object(copies))
                     })
                     .collect();
                 let scenes = self.working["scenes"].as_array_mut()?;
                 let slot = scenes.len() as u64;
-                scenes.push(json!({ "sceneName": name, "guitarNodes": shared }));
+                scenes.push(json!({ "sceneName": name, "guitarNodes": own }));
                 let created = Message::new().uint(1, slot).string(2, &name);
                 let mut replies = vec![message(PRESET, 104, created)];
                 replies.extend(self.edited());
@@ -519,6 +518,7 @@ impl Unit {
         };
         let node = fresh(nodes, model);
         nodes.insert(at, node.clone());
+        self.copy_to_scenes(group, &node);
         Some(self.confirm(33, &node))
     }
 
@@ -528,9 +528,24 @@ impl Unit {
             return Some(vec![message(PRESET, 53, Message::new().uint(1, 14))]);
         };
         nodes.remove(at);
-        let node = fresh(nodes, model);
-        nodes.insert(at, node.clone());
-        Some(self.confirm(40, &node))
+        let new = fresh(nodes, model);
+        nodes.insert(at, new.clone());
+        for scene in self.working["scenes"].as_array_mut().into_iter().flatten() {
+            if let Some(own) = scene["guitarNodes"][group].as_object_mut() {
+                own.remove(node);
+            }
+        }
+        self.copy_to_scenes(group, &new);
+        Some(self.confirm(40, &new))
+    }
+
+    /// The unit gives every scene its own copy of a new block, turned on like the block.
+    fn copy_to_scenes(&mut self, group: &str, node: &Value) {
+        let id = node["nodeId"].as_str().unwrap_or_default();
+        for scene in self.working["scenes"].as_array_mut().into_iter().flatten() {
+            scene["guitarNodes"][group][id] =
+                json!({ "dspUnitParameters": node["dspUnitParameters"] });
+        }
     }
 
     fn confirm(&mut self, field: u32, node: &Value) -> Vec<Vec<u8>> {

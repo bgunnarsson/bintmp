@@ -9,6 +9,9 @@ how a tool is called.
 - `assign_footswitch` without a color no longer gives a footswitch one that the
   unit cannot show. It could restart the unit when its effects footswitches came
   up.
+- `create_scene`, `edit_block_in_scene`, `add_block` and `replace_block` say what
+  the unit does: a new scene has its own copy of every block's settings, and a
+  new block is turned on in every scene. The simulated unit does the same.
 
 ## 0.1.0 (2026-12-22)
 

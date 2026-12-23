@@ -66,8 +66,13 @@ is only changed when `position` says which of them to replace.
 | `delete_scene` | Delete a scene, and take it off its footswitches. Unsaved | `scene` |
 | `edit_block_in_scene` | Give a block settings of its own in the current scene, or take them away. Unsaved | `block`, `own` |
 
-A block without settings of its own shares them with every scene, so bintmp
-refuses to change one from inside a scene until `edit_block_in_scene` is on.
+A scene made with `create_scene` has its own copy of every block's settings, so
+what you change in the base scene afterwards does not reach it. A block that is
+added or replaced later is turned on in every scene.
+
+In other presets a scene can have a block without settings of its own, which
+follows the base scene. bintmp refuses to change one from inside the scene until
+`edit_block_in_scene` is on.
 
 ## Presets and files
 

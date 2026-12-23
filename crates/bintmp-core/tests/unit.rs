@@ -283,6 +283,43 @@ fn a_created_scene_takes_its_own_settings_and_is_saved() {
 }
 
 #[test]
+fn a_created_scene_has_its_own_copy_of_every_block() {
+    let rig = Rig::new("scene-copies");
+    rig.run(|u| u.load(user(2), false)).unwrap();
+    let base = rig.run(|u| u.create_scene("Lead", None)).unwrap();
+    let old = base.block("ACD_KingOfTone").unwrap();
+    rig.run(|u| u.set(set("ACD_KingOfTone", "bypass", json!(false))))
+        .unwrap();
+    rig.run(|u| u.insert("G1", None, "ACD_Boost")).unwrap();
+
+    let lead = rig.run(|u| u.load_scene(0, false)).unwrap();
+    let pedal = lead.block("ACD_KingOfTone").unwrap();
+    assert_eq!(pedal.parameters, old.parameters);
+    assert_eq!(
+        lead.block("ACD_Boost").unwrap().parameters["bypass"],
+        json!(false)
+    );
+    rig.run(|u| u.set(set("ACD_Boost", "bypass", json!(true))))
+        .unwrap();
+    let base = rig.run(|u| u.load_scene(BASE_SCENE, false)).unwrap();
+    assert_eq!(
+        base.block("ACD_Boost").unwrap().parameters["bypass"],
+        json!(false)
+    );
+
+    rig.run(|u| u.replace("ACD_Boost", "ACD_BluesBreaker"))
+        .unwrap();
+    let lead = rig.run(|u| u.load_scene(0, false)).unwrap();
+    assert_eq!(
+        lead.block("ACD_BluesBreaker").unwrap().parameters["bypass"],
+        json!(false)
+    );
+    for block in lead.blocks() {
+        assert_eq!(lead.scene_entry(&block).unwrap(), &block.parameters);
+    }
+}
+
+#[test]
 fn a_preset_takes_eight_scenes_and_no_more() {
     let rig = Rig::new("eight-scenes");
     rig.run(|u| u.load(user(2), false)).unwrap();
