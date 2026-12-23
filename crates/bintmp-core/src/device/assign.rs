@@ -145,9 +145,10 @@ impl Unit {
         let index = match position {
             None if taken > 0 => {
                 return invalid(format!(
-                    "Footswitch {} on page {} has {taken} functions already. Give a position from 1 to replace one, or {} to add to them.",
+                    "Footswitch {} on page {} has {} already. Give a position from 1 to replace one, or {} to add another.",
                     switch.number,
                     switch.page,
+                    count(taken),
                     taken + 1
                 ));
             }
@@ -157,7 +158,8 @@ impl Unit {
             }
             Some(_) => {
                 return invalid(format!(
-                    "That footswitch has {taken} functions, and holds {MOST} at most. The position can be 1 to {}.",
+                    "That footswitch has {}, and holds {MOST} at most. The position can be 1 to {}.",
+                    count(taken),
                     (taken + 1).min(MOST)
                 ));
             }
@@ -246,13 +248,20 @@ impl Unit {
     }
 }
 
+fn count(functions: usize) -> String {
+    match functions {
+        1 => "1 function".into(),
+        _ => format!("{functions} functions"),
+    }
+}
+
 /// Which functions to clear, from the last, so that one going does not move the next.
 fn positions(taken: u32, position: Option<u32>) -> Result<Vec<u32>> {
     match position {
         _ if taken == 0 => invalid("Nothing is assigned there."),
         None => Ok((0..taken).rev().collect()),
         Some(position) if (1..=taken).contains(&position) => Ok(vec![position - 1]),
-        Some(_) => invalid(format!("There are {taken} functions there.")),
+        Some(_) => invalid(format!("That has {}.", count(taken as usize))),
     }
 }
 

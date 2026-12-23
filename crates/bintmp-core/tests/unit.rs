@@ -544,10 +544,8 @@ fn a_footswitch_takes_what_it_is_given() {
     };
     let full = Switch { number: 8, page: 2 };
     assert!(assign(full, Some(6), Function::Looper(0)).is_err());
-    assert!(
-        assign(switch(2), None, Function::Looper(0)).is_err(),
-        "it is taken"
-    );
+    let taken = assign(switch(2), None, Function::Looper(0)).unwrap_err();
+    assert!(taken.to_string().contains("has 1 function already"));
     assert!(assign(switch(9), None, Function::Looper(0)).is_err());
     assert!(assign(switch(1), None, Function::Scene(7)).is_err());
     assert!(
