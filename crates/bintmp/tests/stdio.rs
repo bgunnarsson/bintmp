@@ -203,6 +203,32 @@ fn an_edit_answers_with_what_it_changed() {
 }
 
 #[test]
+fn a_footswitch_whose_block_is_gone_is_named() {
+    let mut client = Client::new("orphans");
+    let lost =
+        json!([{ "footswitch": 2, "page": 1, "position": 1, "block": "G1/ACD_TubeScreamer" }]);
+    let preset = client.json("get_preset", json!({}));
+    assert!(preset["assignments_without_a_block"].is_null());
+    let after = client.json(
+        "replace_block",
+        json!({ "block": "G1/ACD_TubeScreamer", "model": "ACD_KlonCentaur" }),
+    );
+    assert_eq!(after["assignments_without_a_block"], lost);
+    let preset = client.json("get_preset", json!({}));
+    assert_eq!(preset["assignments_without_a_block"], lost);
+
+    let after = client.json(
+        "assign_footswitch",
+        json!({
+            "footswitch": 2,
+            "position": 1,
+            "function": { "does": "bypass", "blocks": ["G1/ACD_KlonCentaur"] },
+        }),
+    );
+    assert!(after["assignments_without_a_block"].is_null(), "{after}");
+}
+
+#[test]
 fn scenes_go_by_name_or_number() {
     let mut client = Client::new("scenes");
     let preset = client.json("get_preset", json!({}));

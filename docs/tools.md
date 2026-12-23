@@ -32,8 +32,8 @@ All of these are unsaved.
 | --- | --- | --- |
 | `set_parameters` | Change settings, or bypass blocks. All are checked before the first is sent | `changes`: `block`, `parameter`, `value` |
 | `add_block` | Add a block with its default settings | `model`, `group`, `before` |
-| `replace_block` | Swap a block for another model. Footswitches and scenes that used the old one may lose track of it | `block`, `model` |
-| `remove_block` | Take a block out | `block` |
+| `replace_block` | Swap a block for another model. Footswitches and scenes that used the old one may lose track of it, and it lists the footswitches and pedals that did | `block`, `model` |
+| `remove_block` | Take a block out, and list the footswitches and pedals that still use it | `block` |
 | `move_block` | Move a block along its signal path, or to another one | `block`, `group`, `before` |
 | `use_saved_block` | Swap a block for one saved on the unit, settings and all | `block`, `model`, `index` |
 | `set_routing` | Run the signal paths in series, in parallel or split. Says which blocks did not survive | `routing` |

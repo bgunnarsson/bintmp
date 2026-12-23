@@ -11,6 +11,8 @@ how a tool is called.
 - `load_song` says so when the unit could not load the preset and plays an empty one.
 - Edits to blocks, scenes, footswitches and pedals, and `load_scene`, answer with what
   changed instead of the whole preset. `get_preset` still gives all of it.
+- `replace_block`, `remove_block` and `get_preset` list the footswitches and pedals whose
+  block is not in the preset anymore, as `assignments_without_a_block`.
 
 ## 0.1.1 (2026-12-23)
 

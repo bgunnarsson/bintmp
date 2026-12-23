@@ -946,7 +946,7 @@ impl Server {
     }
 
     #[tool(
-        description = "Swap a block for another model, with its default settings. Only in the base scene. Not saved. The new one is turned on in every scene, and footswitches that used the old block may lose track of it.",
+        description = "Swap a block for another model, with its default settings. Only in the base scene. Not saved. The new one is turned on in every scene, and footswitches and pedals that used the old block may lose track of it: assignments_without_a_block lists those that did.",
         annotations(
             title = "Replace a block",
             read_only_hint = false,
@@ -962,7 +962,7 @@ impl Server {
     }
 
     #[tool(
-        description = "Take a block out of the preset playing now. Only in the base scene. Not saved. To turn one off instead, set its bypass.",
+        description = "Take a block out of the preset playing now. Only in the base scene. Not saved. assignments_without_a_block lists the footswitches and pedals that still use it. To turn one off instead, set its bypass.",
         annotations(
             title = "Remove a block",
             read_only_hint = false,
@@ -1521,7 +1521,7 @@ fn description(preset: &Preset) -> Value {
         })
         .collect();
     let scenes = preset.scenes();
-    json!({
+    let mut described = json!({
         "name": preset.name(),
         "level": preset.level(),
         "bpm": preset.bpm(),
@@ -1532,7 +1532,12 @@ fn description(preset: &Preset) -> Value {
         "blocks": listed,
         "footswitches": footswitches(preset),
         "expression": expression(preset),
-    })
+    });
+    let lost = without_block(preset);
+    if !lost.is_empty() {
+        described["assignments_without_a_block"] = json!(lost);
+    }
+    described
 }
 
 fn listing(block: &Block) -> Value {
@@ -1642,7 +1647,44 @@ fn changes(before: &Preset, after: &Preset) -> Value {
     if !pedals.is_empty() {
         changed["expression"] = json!(pedals);
     }
+    let lost = without_block(after);
+    if !lost.is_empty() {
+        changed["assignments_without_a_block"] = json!(lost);
+    }
     changed
+}
+
+/// What footswitches and pedals still do to blocks that are not in the preset anymore.
+fn without_block(preset: &Preset) -> Vec<Value> {
+    let blocks = preset.blocks();
+    let missing = |functions: Vec<&Value>, at: Value| -> Vec<Value> {
+        let numbered = functions.into_iter().zip(1..);
+        numbered
+            .flat_map(|(function, position)| {
+                let nodes = function["nodes"].as_array().into_iter().flatten();
+                nodes
+                    .chain([function])
+                    .filter_map(|n| Some((n["groupId"].as_str()?, n["nodeId"].as_str()?)))
+                    .filter(|(_, node)| !node.is_empty())
+                    .filter(|at| blocks.iter().all(|b| (&*b.group, &*b.node) != *at))
+                    .map(|(group, node)| {
+                        let mut lost = at.clone();
+                        lost["position"] = json!(position);
+                        lost["block"] = json!(format!("{group}/{node}"));
+                        lost
+                    })
+                    .collect::<Vec<_>>()
+            })
+            .collect()
+    };
+    let switches = Switch::all().filter_map(|switch| {
+        let at = json!({ "footswitch": switch.number, "page": switch.page });
+        Some(missing(preset.footswitch(switch.address().ok()?), at))
+    });
+    let pedals = Pedal::ALL
+        .into_iter()
+        .map(|pedal| missing(preset.pedal(pedal.key()), json!({ "pedal": pedal.name() })));
+    switches.chain(pedals).flatten().collect()
 }
 
 fn on_footswitch(switch: Switch, functions: &[&Value]) -> Value {
