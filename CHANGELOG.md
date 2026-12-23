@@ -4,7 +4,7 @@ What someone using bintmp would notice, newest first. Versions follow
 [semantic versioning](https://semver.org): before 1.0, a minor version can change
 how a tool is called.
 
-## Unreleased
+## 0.1.1 (2026-12-23)
 
 - `assign_footswitch` without a color no longer gives a footswitch one that the
   unit cannot show. It could restart the unit when its effects footswitches came
