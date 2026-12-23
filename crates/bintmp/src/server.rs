@@ -1315,7 +1315,7 @@ impl Server {
         annotations(
             title = "Move a preset",
             read_only_hint = false,
-            destructive_hint = false
+            destructive_hint = true
         )
     )]
     async fn move_preset(

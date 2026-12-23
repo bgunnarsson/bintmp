@@ -15,6 +15,7 @@ how a tool is called.
   block is not in the preset anymore, as `assignments_without_a_block`.
 - `status` answers `connected: false` and says why when there is no unit to talk to,
   instead of failing.
+- `move_preset` is marked as destructive, so that clients can ask before it.
 
 ## 0.1.1 (2026-12-23)
 
