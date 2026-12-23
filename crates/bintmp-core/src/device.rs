@@ -48,7 +48,7 @@ impl Device {
             session: None,
             released: None,
             used: Instant::now(),
-            spoiled: None,
+            spoiled: Vec::new(),
         };
         thread::spawn(move || {
             loop {
@@ -111,8 +111,10 @@ pub struct Unit {
     /// When the last connection sent its last report.
     released: Option<Instant>,
     used: Instant,
-    /// The preset whose playing copy may not be what was asked for, and why.
-    spoiled: Option<(Location, String)>,
+    /// The presets whose playing copy may not be what was asked for, and why. An edit adds
+    /// itself here and takes only itself off, so that one that lands does not hide an
+    /// earlier one that did not.
+    spoiled: Vec<(Option<Location>, String)>,
 }
 
 impl Unit {
@@ -174,11 +176,15 @@ impl Unit {
         }
         self.load_slot(target)?;
         let playing = self.playing()?;
+        self.loaded_whole(target.slot, playing)
+    }
+
+    /// Refuse the empty preset that the unit plays in place of one it cannot load.
+    fn loaded_whole(&mut self, slot: u32, playing: Preset) -> Result<Preset> {
         if self.session()?.state.preset_error.is_some() || playing.is_empty_template() {
             self.spoil("The unit could not load this preset and plays an empty one in its place.")?;
             return Err(Error::Unproven(format!(
-                "The unit could not load slot {} and plays an empty preset under its name. What is stored is untouched, so do not save over it.",
-                target.slot
+                "The unit could not load slot {slot} and plays an empty preset under its name. What is stored is untouched, so do not save over it."
             )));
         }
         Ok(playing)
@@ -453,9 +459,7 @@ impl Unit {
         session.refresh()?;
         let loaded = session.state.loaded;
         let refused = session.state.preset_error.is_some();
-        if let Some((location, reason)) = &self.spoiled
-            && Some(*location) == loaded
-        {
+        if let Some((_, reason)) = self.spoiled.iter().find(|(at, _)| *at == loaded) {
             return invalid(format!(
                 "{reason} Load the preset again before saving, or the slot may end up with the wrong blocks."
             ));
@@ -609,7 +613,7 @@ impl Unit {
     }
 
     fn load_slot(&mut self, target: Location) -> Result<()> {
-        self.spoiled = None;
+        self.spoiled.clear();
         let session = self.session()?;
         session.state.preset_error = None;
         session.send(&message::load_preset(target.bank, target.slot))?;
@@ -639,7 +643,7 @@ impl Unit {
 
     fn spoil(&mut self, reason: &str) -> Result<()> {
         let loaded = self.session()?.state.loaded;
-        self.spoiled = loaded.map(|location| (location, reason.to_owned()));
+        self.spoiled.push((loaded, reason.to_owned()));
         Ok(())
     }
 
@@ -695,13 +699,14 @@ impl Unit {
         self.landed(landed, after)
     }
 
+    /// Close the edit that `restructure` or `edit` opened.
     fn landed(&mut self, landed: bool, after: Preset) -> Result<Preset> {
         if !landed {
             return Err(Error::Unproven(
                 "The preset is not what this edit should have made it. Look at the preset before trying again, and load it again before saving.".into(),
             ));
         }
-        self.spoiled = None;
+        self.spoiled.pop();
         Ok(after)
     }
 

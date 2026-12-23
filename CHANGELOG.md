@@ -4,6 +4,11 @@ What someone using bintmp would notice, newest first. Versions follow
 [semantic versioning](https://semver.org): before 1.0, a minor version can change
 how a tool is called.
 
+## Unreleased
+
+- `save_preset` keeps refusing after an edit that failed, until the preset is loaded
+  again. Another edit that worked used to lift that.
+
 ## 0.1.1 (2026-12-23)
 
 - `assign_footswitch` without a color no longer gives a footswitch one that the

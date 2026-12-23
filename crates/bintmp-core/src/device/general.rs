@@ -108,7 +108,7 @@ impl Unit {
             return invalid(format!("Song {song} has no preset at {position}."));
         };
         self.keep_edits(discard)?;
-        self.spoiled = None;
+        self.spoiled.clear();
         let session = self.session()?;
         session.state.preset_error = None;
         session.send(&message::load_song(song, position, preset as u32))?;

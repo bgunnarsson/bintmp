@@ -10,6 +10,8 @@ use bintmp_core::{
     preset::Preset,
     session::Location,
     sim::Simulator,
+    transport::Transport,
+    wire::Report,
 };
 use serde_json::{Map, Value, json};
 
@@ -374,6 +376,52 @@ fn a_preset_the_unit_rejects_is_not_saved_over() {
 
     rig.run(|u| u.load(user(1), true)).unwrap();
     rig.run(|u| u.save(1, Some("E2E Rig"))).unwrap();
+}
+
+/// Loses the first edit that names a Klon on its way to the unit.
+struct Lossy {
+    unit: Box<dyn Transport>,
+    lost: bool,
+}
+
+impl Transport for Lossy {
+    fn write(&mut self, report: &Report) -> Result<(), Error> {
+        if !self.lost && report.windows(8).any(|w| w == b"ACD_Klon") {
+            self.lost = true;
+            return Ok(());
+        }
+        self.unit.write(report)
+    }
+
+    fn read(&mut self, timeout: Duration) -> Result<Option<Vec<u8>>, Error> {
+        self.unit.read(timeout)
+    }
+}
+
+#[test]
+fn an_edit_that_lands_does_not_hide_one_that_did_not() {
+    let mut rig = Rig::new("spoiled");
+    let simulator = rig.simulator.clone();
+    let open = move || -> Result<Box<dyn Transport>, Error> {
+        Ok(Box::new(Lossy {
+            unit: simulator.connect()?,
+            lost: false,
+        }))
+    };
+    rig.device = Device::new(open, rig.folder.join("backups"));
+
+    assert!(matches!(
+        rig.run(|u| u.insert("G1", None, "ACD_KlonCentaur")),
+        Err(Error::Unproven(_))
+    ));
+    let free = Switch { number: 8, page: 2 };
+    rig.run(move |u| u.assign_footswitch(free, None, &Function::Looper(0), &look("")))
+        .unwrap();
+    let refused = rig.run(|u| u.save(4, None)).unwrap_err().to_string();
+    assert!(refused.contains("Load the preset again"), "{refused}");
+
+    rig.run(|u| u.load(user(1), true)).unwrap();
+    rig.run(|u| u.save(4, None)).unwrap();
 }
 
 #[test]
