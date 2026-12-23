@@ -16,7 +16,7 @@ env:
 jobs:
   check:
     name: Test
-    runs-on: macos-latest
+    runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v7
 
@@ -35,6 +35,9 @@ jobs:
             echo "::error::CHANGELOG.md has no section for ${crate}."
             exit 1
           fi
+
+      - name: USB and MIDI headers
+        run: sudo apt-get update && sudo apt-get install -y libudev-dev libasound2-dev
 
       - name: Toolchain
         run: |
