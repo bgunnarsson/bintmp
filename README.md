@@ -1,8 +1,8 @@
-# bintmp
+# bintmp: talk to your Fender Tone Master Pro
 
-**Talk to your Fender Tone Master Pro.** bintmp lets Claude, Codex or any other
-[MCP](https://modelcontextprotocol.io) client read and change the presets on
-your unit over USB, while you play.
+Ask for a tone, a scene or a fix in plain words, and hear it on your unit.
+bintmp lets Claude, Codex or any other [MCP](https://modelcontextprotocol.io)
+client read and change your presets over USB, while you play.
 
 > What is in the preset that's playing?
 >
