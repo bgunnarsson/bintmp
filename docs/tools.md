@@ -21,6 +21,9 @@ once.
 `get_preset` gives each block an address such as `G1/ACD_TubeScreamer`: the
 signal path, then the block. The editing tools take that address.
 
+An edit, and a change of scene, answers with what is no longer as it was: new blocks
+with their settings, settings that differ, and the footswitches and pedals that changed.
+
 ## Changing the preset that is playing
 
 All of these are unsaved.

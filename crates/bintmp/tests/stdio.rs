@@ -161,6 +161,48 @@ fn a_tone_is_built_saved_and_put_back() {
 }
 
 #[test]
+fn an_edit_answers_with_what_it_changed() {
+    let mut client = Client::new("changes");
+    let added = client.json(
+        "add_block",
+        json!({ "model": "ACD_KlonCentaur", "group": "G1" }),
+    );
+    assert_eq!(added["new_blocks"].as_array().unwrap().len(), 1);
+    assert_eq!(added["new_blocks"][0]["block"], "G1/ACD_KlonCentaur");
+    assert_eq!(added["new_blocks"][0]["parameters"]["bypass"], false);
+    let blocks = added["blocks"].as_array().unwrap();
+    assert_eq!(blocks.last().unwrap(), "G1/ACD_KlonCentaur");
+    for same in ["scenes", "settings", "routing", "footswitches"] {
+        assert!(added[same].is_null(), "{same} did not change: {added}");
+    }
+
+    client.call("load_scene", json!({ "scene": "1" })).unwrap();
+    client
+        .call(
+            "set_parameters",
+            json!({ "changes": [
+                { "block": "G1/ACD_KlonCentaur", "parameter": "level", "value": 0.9 },
+            ] }),
+        )
+        .unwrap();
+    let base = client.json("load_scene", json!({ "scene": "base" }));
+    let settings = base["settings"].as_array().unwrap();
+    let level = settings
+        .iter()
+        .find(|s| s["block"] == "G1/ACD_KlonCentaur")
+        .unwrap();
+    assert_eq!(level["after"], 0.5);
+    assert!(base["new_blocks"].is_null());
+
+    let cleared = client.json("clear_footswitch", json!({ "footswitch": 2 }));
+    let switches = cleared["footswitches"].as_array().unwrap();
+    assert_eq!(
+        switches,
+        &[json!({ "footswitch": 2, "page": 1, "functions": [] })]
+    );
+}
+
+#[test]
 fn scenes_go_by_name_or_number() {
     let mut client = Client::new("scenes");
     let preset = client.json("get_preset", json!({}));

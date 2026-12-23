@@ -9,6 +9,8 @@ how a tool is called.
 - `save_preset` keeps refusing after an edit that failed, until the preset is loaded
   again. Another edit that worked used to lift that.
 - `load_song` says so when the unit could not load the preset and plays an empty one.
+- Edits to blocks, scenes, footswitches and pedals, and `load_scene`, answer with what
+  changed instead of the whole preset. `get_preset` still gives all of it.
 
 ## 0.1.1 (2026-12-23)
 

@@ -8,7 +8,7 @@ use bintmp_core::{
     device::{Function, Look, Pedal, Range, Switch, Unit, is_empty},
     message::{BASE_SCENE, Bank},
     midi,
-    preset::Preset,
+    preset::{Block, Preset, same},
     protocol,
     session::Location,
 };
@@ -24,6 +24,7 @@ use serde_json::{Map, Value, json};
 const INSTRUCTIONS: &str = "Controls a Fender Tone Master Pro over USB. \
 Edits are live: they are heard at once and stay unsaved until save_preset. \
 Call get_preset before editing, to learn the block addresses and what their settings are now. \
+An edit answers with what it changed, and not with the rest of the preset. \
 Work in small steps and say what changed, so the user can listen. \
 Raise levels gently, because the unit may be driving loud speakers. \
 Songs, setlists, the order of presets and the unit's settings are the exception: those are stored at once. \
@@ -796,7 +797,7 @@ impl Server {
     ) -> Reply {
         self.run(move |unit| {
             let slot = find_scene(&unit.playing()?, &scene)?;
-            unit.load_scene(slot, discard_edits).map(|p| describe(&p))
+            answer(unit, |unit| unit.load_scene(slot, discard_edits))
         })
         .await
     }
@@ -818,7 +819,7 @@ impl Server {
                 Some(scene) => Some(find_scene(&unit.playing()?, &scene)?),
                 None => None,
             };
-            unit.create_scene(&name, copy).map(|p| describe(&p))
+            answer(unit, |unit| unit.create_scene(&name, copy))
         })
         .await
     }
@@ -838,7 +839,7 @@ impl Server {
     ) -> Reply {
         self.run(move |unit| {
             let slot = find_scene(&unit.playing()?, &scene)?;
-            unit.rename_scene(slot, &name).map(|p| describe(&p))
+            answer(unit, |unit| unit.rename_scene(slot, &name))
         })
         .await
     }
@@ -854,7 +855,7 @@ impl Server {
     async fn delete_scene(&self, Parameters(SceneName { scene }): Parameters<SceneName>) -> Reply {
         self.run(move |unit| {
             let slot = find_scene(&unit.playing()?, &scene)?;
-            unit.delete_scene(slot).map(|p| describe(&p))
+            answer(unit, |unit| unit.delete_scene(slot))
         })
         .await
     }
@@ -873,8 +874,7 @@ impl Server {
     ) -> Reply {
         self.run(move |unit| {
             let from = find_scene(&unit.playing()?, &scene)?;
-            unit.move_scene(from, to.wrapping_sub(1))
-                .map(|p| describe(&p))
+            answer(unit, |unit| unit.move_scene(from, to.wrapping_sub(1)))
         })
         .await
     }
@@ -941,11 +941,8 @@ impl Server {
             before,
         }): Parameters<AddBlock>,
     ) -> Reply {
-        self.run(move |unit| {
-            unit.insert(&group, before.as_deref(), &model)
-                .map(|p| describe(&p))
-        })
-        .await
+        self.run(move |unit| answer(unit, |unit| unit.insert(&group, before.as_deref(), &model)))
+            .await
     }
 
     #[tool(
@@ -960,7 +957,7 @@ impl Server {
         &self,
         Parameters(ReplaceBlock { block, model }): Parameters<ReplaceBlock>,
     ) -> Reply {
-        self.run(move |unit| unit.replace(&block, &model).map(|p| describe(&p)))
+        self.run(move |unit| answer(unit, |unit| unit.replace(&block, &model)))
             .await
     }
 
@@ -976,7 +973,7 @@ impl Server {
         &self,
         Parameters(BlockAddress { block }): Parameters<BlockAddress>,
     ) -> Reply {
-        self.run(move |unit| unit.remove(&block).map(|p| describe(&p)))
+        self.run(move |unit| answer(unit, |unit| unit.remove(&block)))
             .await
     }
 
@@ -997,8 +994,9 @@ impl Server {
         }): Parameters<MoveBlock>,
     ) -> Reply {
         self.run(move |unit| {
-            unit.move_block(&block, &group, before.as_deref())
-                .map(|p| describe(&p))
+            answer(unit, |unit| {
+                unit.move_block(&block, &group, before.as_deref())
+            })
         })
         .await
     }
@@ -1016,10 +1014,11 @@ impl Server {
         Parameters(SetRouting { routing }): Parameters<SetRouting>,
     ) -> Reply {
         self.run(move |unit| {
-            let (preset, lost) = unit.set_routing(&routing)?;
-            let mut described = description(&preset);
-            described["blocks_lost"] = json!(lost);
-            Ok(described.to_string())
+            let before = unit.playing()?;
+            let (after, lost) = unit.set_routing(&routing)?;
+            let mut changed = changes(&before, &after);
+            changed["blocks_lost"] = json!(lost);
+            Ok(changed.to_string())
         })
         .await
     }
@@ -1040,11 +1039,8 @@ impl Server {
             index,
         }): Parameters<UseSavedBlock>,
     ) -> Reply {
-        self.run(move |unit| {
-            unit.use_saved_block(&block, &model, index)
-                .map(|p| describe(&p))
-        })
-        .await
+        self.run(move |unit| answer(unit, |unit| unit.use_saved_block(&block, &model, index)))
+            .await
     }
 
     #[tool(
@@ -1101,8 +1097,9 @@ impl Server {
                 FootswitchFunction::AmpControl { output } => Function::AmpControl(output),
                 FootswitchFunction::Raw { json } => Function::Raw(json.into()),
             };
-            let preset = unit.assign_footswitch(switch, assignment.position, &function, &look)?;
-            Ok(json!({ "footswitches": footswitches(&preset) }).to_string())
+            answer(unit, |unit| {
+                unit.assign_footswitch(switch, assignment.position, &function, &look)
+            })
         })
         .await
     }
@@ -1128,8 +1125,7 @@ impl Server {
                 number: footswitch,
                 page,
             };
-            let preset = unit.clear_footswitch(switch, position)?;
-            Ok(json!({ "footswitches": footswitches(&preset) }).to_string())
+            answer(unit, |unit| unit.clear_footswitch(switch, position))
         })
         .await
     }
@@ -1158,8 +1154,9 @@ impl Server {
         };
         self.run(move |unit| {
             let pedal = assignment.pedal.into();
-            let preset = unit.assign_expression(pedal, &assignment.block, range.as_ref())?;
-            Ok(json!({ "expression": expression(&preset) }).to_string())
+            answer(unit, |unit| {
+                unit.assign_expression(pedal, &assignment.block, range.as_ref())
+            })
         })
         .await
     }
@@ -1176,11 +1173,8 @@ impl Server {
         &self,
         Parameters(ClearExpression { pedal, position }): Parameters<ClearExpression>,
     ) -> Reply {
-        self.run(move |unit| {
-            let preset = unit.clear_expression(pedal.into(), position)?;
-            Ok(json!({ "expression": expression(&preset) }).to_string())
-        })
-        .await
+        self.run(move |unit| answer(unit, |unit| unit.clear_expression(pedal.into(), position)))
+            .await
     }
 
     #[tool(
@@ -1519,16 +1513,9 @@ fn description(preset: &Preset) -> Value {
     let listed: Vec<Value> = blocks
         .iter()
         .map(|block| {
-            let model = catalog::model(&block.model);
-            let mut listed = json!({
-                "block": format!("{}/{}", block.group, block.node),
-                "model": block.model,
-                "name": model.map(|m| &m.name),
-                "parameters": block.parameters,
-            });
+            let mut listed = listing(block);
             if in_scene {
-                let own = preset.scene_entry(block).is_some_and(|e| e.len() > 1);
-                listed["own_settings_in_scene"] = json!(own);
+                listed["own_settings_in_scene"] = json!(has_own(preset, block));
             }
             listed
         })
@@ -1539,12 +1526,130 @@ fn description(preset: &Preset) -> Value {
         "level": preset.level(),
         "bpm": preset.bpm(),
         "routing": preset.template(),
-        "scene": scenes.get(preset.scene() as usize).unwrap_or(&"base"),
+        "scene": scene_name(preset),
         "scenes": scenes,
-        "processing": format!("{:.1} of {}", catalog::load(&blocks), catalog::budget()),
+        "processing": processing(&blocks),
         "blocks": listed,
         "footswitches": footswitches(preset),
         "expression": expression(preset),
+    })
+}
+
+fn listing(block: &Block) -> Value {
+    json!({
+        "block": address(block),
+        "model": block.model,
+        "name": catalog::model(&block.model).map(|m| &m.name),
+        "parameters": block.parameters,
+    })
+}
+
+fn address(block: &Block) -> String {
+    format!("{}/{}", block.group, block.node)
+}
+
+fn processing(blocks: &[Block]) -> String {
+    format!("{:.1} of {}", catalog::load(blocks), catalog::budget())
+}
+
+fn scene_name(preset: &Preset) -> &str {
+    let scenes = preset.scenes();
+    scenes
+        .get(preset.scene() as usize)
+        .copied()
+        .unwrap_or("base")
+}
+
+/// Whether the scene being played keeps settings of its own for a block.
+fn has_own(preset: &Preset, block: &Block) -> bool {
+    preset.scene_entry(block).is_some_and(|e| e.len() > 1)
+}
+
+/// Make an edit, and say what it changed rather than all that the preset holds.
+fn answer(
+    unit: &mut Unit,
+    edit: impl FnOnce(&mut Unit) -> Result<Preset, Error>,
+) -> Result<String, Error> {
+    let before = unit.playing()?;
+    let after = edit(unit)?;
+    Ok(changes(&before, &after).to_string())
+}
+
+/// The scene being played, and what is not as it was.
+fn changes(before: &Preset, after: &Preset) -> Value {
+    let mut changed = json!({ "scene": scene_name(after) });
+    if after.scenes() != before.scenes() {
+        changed["scenes"] = json!(after.scenes());
+    }
+    if after.template() != before.template() {
+        changed["routing"] = json!(after.template());
+    }
+
+    let (old, new) = (before.blocks(), after.blocks());
+    if after.roster() != before.roster() {
+        changed["blocks"] = new.iter().map(address).collect();
+        changed["processing"] = json!(processing(&new));
+    }
+    let mut added = Vec::new();
+    let mut settings = Vec::new();
+    for block in &new {
+        let same_block =
+            |b: &&Block| (&b.group, &b.node, &b.model) == (&block.group, &block.node, &block.model);
+        let Some(was) = old.iter().find(same_block) else {
+            added.push(listing(block));
+            continue;
+        };
+        for (parameter, now) in &block.parameters {
+            let was = was.parameters.get(parameter).unwrap_or(&Value::Null);
+            if !same(was, now) {
+                settings.push(json!({
+                    "block": address(block),
+                    "parameter": parameter,
+                    "before": was,
+                    "after": now,
+                }));
+            }
+        }
+    }
+    if !added.is_empty() {
+        changed["new_blocks"] = json!(added);
+    }
+    if !settings.is_empty() {
+        changed["settings"] = json!(settings);
+    }
+    if after.scene() != before.scene() && after.scene() != BASE_SCENE {
+        let shared: Vec<_> = new.iter().filter(|b| !has_own(after, b)).collect();
+        if !shared.is_empty() {
+            changed["without_own_settings_in_scene"] = shared.into_iter().map(address).collect();
+        }
+    }
+
+    let switches: Vec<_> = Switch::all()
+        .filter_map(|switch| {
+            let at = switch.address().ok()?;
+            let now = after.footswitch(at);
+            (now != before.footswitch(at)).then(|| on_footswitch(switch, &now))
+        })
+        .collect();
+    if !switches.is_empty() {
+        changed["footswitches"] = json!(switches);
+    }
+    let pedals: Map<_, _> = Pedal::ALL
+        .into_iter()
+        .filter(|pedal| after.pedal(pedal.key()) != before.pedal(pedal.key()))
+        .map(|pedal| (pedal.name().to_owned(), json!(after.pedal(pedal.key()))))
+        .collect();
+    if !pedals.is_empty() {
+        changed["expression"] = json!(pedals);
+    }
+    changed
+}
+
+fn on_footswitch(switch: Switch, functions: &[&Value]) -> Value {
+    json!({
+        "footswitch": switch.number,
+        "page": switch.page,
+        "functions": functions,
     })
 }
 
@@ -1553,13 +1658,7 @@ fn footswitches(preset: &Preset) -> Vec<Value> {
     Switch::all()
         .filter_map(|switch| {
             let functions = preset.footswitch(switch.address().ok()?);
-            (!functions.is_empty()).then(|| {
-                json!({
-                    "footswitch": switch.number,
-                    "page": switch.page,
-                    "functions": functions,
-                })
-            })
+            (!functions.is_empty()).then(|| on_footswitch(switch, &functions))
         })
         .collect()
 }
