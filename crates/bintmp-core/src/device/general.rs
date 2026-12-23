@@ -9,10 +9,10 @@ use crate::{
     Error, Result,
     commands::{self, Area, Command, Guard},
     invalid,
-    message::{self, Event},
+    message::{self, Bank, Event},
     preset::Preset,
     protocol,
-    session::Session,
+    session::{Location, Session},
 };
 
 /// How long the unit is listened to after a command that nothing can be read back for.
@@ -107,18 +107,27 @@ impl Unit {
         else {
             return invalid(format!("Song {song} has no preset at {position}."));
         };
+        let preset = preset as u32;
         self.keep_edits(discard)?;
-        self.spoiled.clear();
+        let target = Location {
+            bank: Bank::User,
+            slot: preset,
+        };
+        if self.session()?.state.loaded != Some(target) {
+            // The unit can skip a load of the preset it has, and leave a bad edit playing.
+            self.spoiled.clear();
+        }
         let session = self.session()?;
         session.state.preset_error = None;
-        session.send(&message::load_song(song, position, preset as u32))?;
+        session.send(&message::load_song(song, position, preset))?;
         let (mut playing, mut arrived) = (false, false);
         session.wait("the song to load", |event, _| {
             playing |= matches!(event, Event::WorkingCopy(_));
             arrived |= matches!(event, Event::PresetLoaded { .. });
             (playing && arrived).then_some(())
         })?;
-        self.playing()
+        let playing = self.playing()?;
+        self.loaded_whole(preset, playing)
     }
 
     fn look(&mut self, area: Area, slot: Option<u32>) -> Result<Value> {

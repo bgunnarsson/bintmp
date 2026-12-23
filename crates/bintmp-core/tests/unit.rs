@@ -727,6 +727,13 @@ fn songs_and_setlists_are_made_played_and_removed() {
     let playing = rig.run(|u| u.load_song(1, 1, false)).unwrap();
     assert_eq!(playing.name(), "E2E Pedalboard");
 
+    let mut broken = rig.simulator.stored(2).unwrap().json().clone();
+    broken.as_object_mut().unwrap().remove("exp");
+    rig.simulator.store(2, broken);
+    rig.run(|u| u.load(user(1), false)).unwrap();
+    let refused = rig.run(|u| u.load_song(1, 1, false)).unwrap_err();
+    assert!(refused.to_string().contains("could not load slot 2"));
+
     let refused = send("removeSong", json!({ "songSlot": 1 }), Some("Second"));
     assert!(refused.unwrap_err().to_string().contains("First"));
     send("removeSong", json!({ "songSlot": 1 }), Some("First")).unwrap();
