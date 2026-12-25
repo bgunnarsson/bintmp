@@ -21,7 +21,8 @@ cargo clippy --all-targets -- -D warnings
 
 `cargo install --locked --path crates/bintmp` puts it in `~/.cargo/bin`.
 
-The tests use a simulated unit and need no hardware. CI runs the same commands.
+The tests use a simulated unit and need no hardware. CI runs the same commands on
+Linux and Windows, and [not on a Mac](docs/ci.md).
 
 ## Where things are
 
