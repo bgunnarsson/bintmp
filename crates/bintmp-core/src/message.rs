@@ -190,6 +190,8 @@ pub fn set_scene_edit(group: &str, node: &str, on: bool) -> Vec<u8> {
 #[derive(Debug, Clone, PartialEq)]
 pub enum Setting {
     Number(f32),
+    /// A setting the unit keeps as a whole number. It ignores a float sent for one.
+    Whole(i32),
     Switch(bool),
     Text(String),
 }
@@ -201,6 +203,7 @@ pub fn set_parameter(group: &str, node: &str, parameter: &str, value: &Setting) 
         .string(3, parameter);
     let fields = match value {
         Setting::Number(v) => fields.float(5, *v),
+        Setting::Whole(v) => fields.uint(4, i64::from(*v) as u64),
         Setting::Text(v) => fields.string(6, v),
         Setting::Switch(v) => fields.uint(7, (*v).into()),
     };

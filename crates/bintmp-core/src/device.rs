@@ -835,6 +835,15 @@ fn write_new(path: &Path, bytes: &[u8]) -> Result<()> {
 /// The value as the unit takes it, when it is the kind of value that is there now.
 fn setting(address: &str, parameter: &str, current: &Value, value: &Value) -> Result<Setting> {
     match (current, value) {
+        (Value::Number(now), Value::Number(n)) if !now.is_f64() => {
+            let number = n.as_f64().unwrap_or_default();
+            if number.fract() != 0.0 || number.abs() > f64::from(i32::MAX) {
+                return invalid(format!(
+                    "{address} {parameter} takes a whole number, not {value}."
+                ));
+            }
+            Ok(Setting::Whole(number as i32))
+        }
         (Value::Number(_), Value::Number(n)) => {
             let number = n.as_f64().unwrap_or_default() as f32;
             if !number.is_finite() {

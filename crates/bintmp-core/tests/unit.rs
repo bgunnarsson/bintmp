@@ -129,6 +129,21 @@ fn a_setting_changes_and_a_wrong_one_is_not_sent() {
 }
 
 #[test]
+fn a_whole_number_setting_changes_and_takes_no_fraction() {
+    let rig = Rig::new("whole");
+    rig.run(|u| u.insert("G1", None, "ACD_PolyPitchShifter"))
+        .unwrap();
+    let capo = |value| set("ACD_PolyPitchShifter", "pitchshiftcoarse", value);
+    for value in [json!(-5), json!(3.0), json!(0)] {
+        let wanted = capo(value.clone());
+        let changes = rig.run(|u| u.set(wanted)).unwrap();
+        assert_eq!(changes[0].after.as_f64(), value.as_f64());
+    }
+    let wanted = capo(json!(-4.5));
+    assert!(matches!(rig.run(|u| u.set(wanted)), Err(Error::Invalid(_))));
+}
+
+#[test]
 fn a_load_keeps_unsaved_edits_unless_told_to_discard_them() {
     let rig = Rig::new("load");
     rig.run(|u| u.set_level(0.9)).unwrap();

@@ -4,6 +4,11 @@ What someone using bintmp would notice, newest first. Versions follow
 [semantic versioning](https://semver.org): before 1.0, a minor version can change
 how a tool is called.
 
+## Unreleased
+
+- `set_parameters` can change settings that are whole numbers, like the semitones of the
+  VIRTUAL CAPO. The unit ignored them, and the edit answered that not everything took.
+
 ## 0.2.0 (2026-12-23)
 
 - `save_preset` keeps refusing after an edit that failed, until the preset is loaded

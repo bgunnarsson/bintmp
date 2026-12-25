@@ -284,9 +284,13 @@ impl Unit {
             // A song plays a user preset.
             10 => self.load((if f.uint(1) == 5 { 1 } else { f.uint(1) }, f.uint(6))),
             12 => {
-                let value = f
-                    .float(5)
+                let whole = f.iter().find_map(|(field, v)| match v {
+                    crate::wire::Value::Uint(v) if field == 4 => Some(v as i32),
+                    _ => None,
+                });
+                let value = whole
                     .map(|v| json!(v))
+                    .or_else(|| f.float(5).map(|v| json!(v)))
                     .or_else(|| f.string(6).map(Value::from))
                     .unwrap_or_else(|| json!(f.uint(7) != 0));
                 self.change(&f.string(1)?, &f.string(2)?, &f.string(3)?, value)?;
@@ -535,7 +539,11 @@ impl Unit {
                 &mut self.working["scenes"][preset.scene() as usize]["guitarNodes"][group][node]
             }
         };
-        settings["dspUnitParameters"][parameter] = value;
+        let setting = &mut settings["dspUnitParameters"][parameter];
+        // The unit ignores a float for a setting it keeps as a whole number.
+        if !(setting.is_i64() && value.is_f64()) {
+            *setting = value;
+        }
         Some(())
     }
 
@@ -671,10 +679,13 @@ fn fresh(nodes: &[Value], model: &str) -> Value {
         copy += 1;
         id = format!("{model}_{copy}");
     }
-    let settings = Map::from_iter([
+    let mut settings = Map::from_iter([
         ("bypass".to_owned(), json!(false)),
         ("bypassType".to_owned(), json!("Pre")),
         ("level".to_owned(), json!(0.5)),
     ]);
+    if model == "ACD_PolyPitchShifter" {
+        settings.insert("pitchshiftcoarse".to_owned(), json!(-2));
+    }
     json!({ "FenderId": model, "nodeId": id, "nodeType": "dspUnit", "dspUnitParameters": settings })
 }
