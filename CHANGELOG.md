@@ -4,7 +4,7 @@ What someone using bintmp would notice, newest first. Versions follow
 [semantic versioning](https://semver.org): before 1.0, a minor version can change
 how a tool is called.
 
-## Unreleased
+## 0.2.2 (2026-12-26)
 
 - Every tool tells clients whether it only reads, whether it can destroy something,
   whether it is safe to repeat, and that it reaches nothing beyond the unit and this
