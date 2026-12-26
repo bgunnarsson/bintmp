@@ -4,6 +4,12 @@ What someone using bintmp would notice, newest first. Versions follow
 [semantic versioning](https://semver.org): before 1.0, a minor version can change
 how a tool is called.
 
+## Unreleased
+
+- Every tool tells clients whether it only reads, whether it can destroy something,
+  whether it is safe to repeat, and that it reaches nothing beyond the unit and this
+  computer. Clients assumed the worst where a tool did not say.
+
 ## 0.2.1 (2026-12-25)
 
 - `set_parameters` can change settings that are whole numbers, like the semitones of the

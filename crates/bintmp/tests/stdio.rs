@@ -96,18 +96,55 @@ impl Drop for Client {
 }
 
 #[test]
-fn every_tool_says_whether_it_writes() {
+fn every_tool_gives_all_four_hints() {
     let mut client = Client::new("tools");
     let tools = client.request("tools/list", json!({}))["tools"].clone();
     let tools = tools.as_array().unwrap();
     assert_eq!(tools.len(), 38);
     let reference = include_str!("../../../docs/tools.md");
+    let mut idempotent = Vec::new();
     for tool in tools {
         let row = format!("| `{}` |", tool["name"].as_str().unwrap());
         assert!(reference.contains(&row), "docs/tools.md has no {row}");
-        assert!(tool["annotations"]["readOnlyHint"].is_boolean(), "{tool}");
+        let hints = &tool["annotations"];
+        for hint in [
+            "readOnlyHint",
+            "destructiveHint",
+            "idempotentHint",
+            "openWorldHint",
+        ] {
+            assert!(hints[hint].is_boolean(), "no {hint}: {tool}");
+        }
+        assert_eq!(hints["openWorldHint"], false, "{tool}");
+        if hints["readOnlyHint"] == true {
+            assert_eq!(hints["destructiveHint"], false, "{tool}");
+            assert_eq!(hints["idempotentHint"], true, "{tool}");
+        }
+        if hints["idempotentHint"] == true {
+            idempotent.push(tool["name"].as_str().unwrap());
+        }
         assert_eq!(tool["inputSchema"]["type"], "object", "{tool}");
     }
+    idempotent.sort_unstable();
+    assert_eq!(
+        idempotent,
+        [
+            "edit_block_in_scene",
+            "find_commands",
+            "get_preset",
+            "list_backups",
+            "list_models",
+            "list_presets",
+            "read_unit",
+            "release",
+            "rename_preset",
+            "rename_scene",
+            "set_parameters",
+            "set_preset_level",
+            "set_tempo",
+            "status",
+        ]
+    );
 }
 
 #[test]

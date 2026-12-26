@@ -671,7 +671,13 @@ impl Server {
 
     #[tool(
         description = "Whether the Tone Master Pro is connected, its firmware, and which preset is playing.",
-        annotations(title = "Status", read_only_hint = true)
+        annotations(
+            title = "Status",
+            read_only_hint = true,
+            destructive_hint = false,
+            idempotent_hint = true,
+            open_world_hint = false
+        )
     )]
     async fn status(&self) -> Reply {
         let simulated = self.simulated;
@@ -707,7 +713,13 @@ impl Server {
 
     #[tool(
         description = "The presets in the user bank (My Presets) or the factory bank, with their slot numbers.",
-        annotations(title = "List presets", read_only_hint = true)
+        annotations(
+            title = "List presets",
+            read_only_hint = true,
+            destructive_hint = false,
+            idempotent_hint = true,
+            open_world_hint = false
+        )
     )]
     async fn list_presets(
         &self,
@@ -738,7 +750,9 @@ impl Server {
         annotations(
             title = "Load a preset",
             read_only_hint = false,
-            destructive_hint = true
+            destructive_hint = true,
+            idempotent_hint = false,
+            open_world_hint = false
         )
     )]
     async fn load_preset(
@@ -759,7 +773,13 @@ impl Server {
 
     #[tool(
         description = "A preset's blocks in signal order with all their settings, its scenes, level and tempo. Without a slot, the one playing now.",
-        annotations(title = "Read a preset", read_only_hint = true)
+        annotations(
+            title = "Read a preset",
+            read_only_hint = true,
+            destructive_hint = false,
+            idempotent_hint = true,
+            open_world_hint = false
+        )
     )]
     async fn get_preset(
         &self,
@@ -781,7 +801,13 @@ impl Server {
 
     #[tool(
         description = "Find amps, cabinets, pedals and effects to use in a preset. A combo or half stack brings its own cabinet, and an amp head needs a cabinet block after it.",
-        annotations(title = "Find models", read_only_hint = true, open_world_hint = false)
+        annotations(
+            title = "Find models",
+            read_only_hint = true,
+            destructive_hint = false,
+            idempotent_hint = true,
+            open_world_hint = false
+        )
     )]
     async fn list_models(&self, Parameters(ListModels { query }): Parameters<ListModels>) -> Reply {
         const MOST: usize = 60;
@@ -817,7 +843,9 @@ impl Server {
         annotations(
             title = "Load a scene",
             read_only_hint = false,
-            destructive_hint = true
+            destructive_hint = true,
+            idempotent_hint = false,
+            open_world_hint = false
         )
     )]
     async fn load_scene(
@@ -839,7 +867,9 @@ impl Server {
         annotations(
             title = "Create a scene",
             read_only_hint = false,
-            destructive_hint = false
+            destructive_hint = false,
+            idempotent_hint = false,
+            open_world_hint = false
         )
     )]
     async fn create_scene(
@@ -862,7 +892,8 @@ impl Server {
             title = "Rename a scene",
             read_only_hint = false,
             destructive_hint = false,
-            idempotent_hint = true
+            idempotent_hint = true,
+            open_world_hint = false
         )
     )]
     async fn rename_scene(
@@ -881,7 +912,9 @@ impl Server {
         annotations(
             title = "Delete a scene",
             read_only_hint = false,
-            destructive_hint = true
+            destructive_hint = true,
+            idempotent_hint = false,
+            open_world_hint = false
         )
     )]
     async fn delete_scene(&self, Parameters(SceneName { scene }): Parameters<SceneName>) -> Reply {
@@ -897,7 +930,9 @@ impl Server {
         annotations(
             title = "Move a scene",
             read_only_hint = false,
-            destructive_hint = false
+            destructive_hint = false,
+            idempotent_hint = false,
+            open_world_hint = false
         )
     )]
     async fn move_scene(
@@ -916,7 +951,9 @@ impl Server {
         annotations(
             title = "Edit a block per scene",
             read_only_hint = false,
-            destructive_hint = false
+            destructive_hint = false,
+            idempotent_hint = true,
+            open_world_hint = false
         )
     )]
     async fn edit_block_in_scene(
@@ -942,7 +979,8 @@ impl Server {
             title = "Change settings",
             read_only_hint = false,
             destructive_hint = false,
-            idempotent_hint = true
+            idempotent_hint = true,
+            open_world_hint = false
         )
     )]
     async fn set_parameters(
@@ -962,7 +1000,9 @@ impl Server {
         annotations(
             title = "Add a block",
             read_only_hint = false,
-            destructive_hint = false
+            destructive_hint = false,
+            idempotent_hint = false,
+            open_world_hint = false
         )
     )]
     async fn add_block(
@@ -982,7 +1022,9 @@ impl Server {
         annotations(
             title = "Replace a block",
             read_only_hint = false,
-            destructive_hint = false
+            destructive_hint = false,
+            idempotent_hint = false,
+            open_world_hint = false
         )
     )]
     async fn replace_block(
@@ -998,7 +1040,9 @@ impl Server {
         annotations(
             title = "Remove a block",
             read_only_hint = false,
-            destructive_hint = false
+            destructive_hint = false,
+            idempotent_hint = false,
+            open_world_hint = false
         )
     )]
     async fn remove_block(
@@ -1014,7 +1058,9 @@ impl Server {
         annotations(
             title = "Move a block",
             read_only_hint = false,
-            destructive_hint = false
+            destructive_hint = false,
+            idempotent_hint = false,
+            open_world_hint = false
         )
     )]
     async fn move_block(
@@ -1038,7 +1084,9 @@ impl Server {
         annotations(
             title = "Set the routing",
             read_only_hint = false,
-            destructive_hint = true
+            destructive_hint = true,
+            idempotent_hint = false,
+            open_world_hint = false
         )
     )]
     async fn set_routing(
@@ -1060,7 +1108,9 @@ impl Server {
         annotations(
             title = "Use a saved block",
             read_only_hint = false,
-            destructive_hint = false
+            destructive_hint = false,
+            idempotent_hint = false,
+            open_world_hint = false
         )
     )]
     async fn use_saved_block(
@@ -1080,7 +1130,9 @@ impl Server {
         annotations(
             title = "Assign a footswitch",
             read_only_hint = false,
-            destructive_hint = false
+            destructive_hint = false,
+            idempotent_hint = false,
+            open_world_hint = false
         )
     )]
     async fn assign_footswitch(
@@ -1141,7 +1193,9 @@ impl Server {
         annotations(
             title = "Clear a footswitch",
             read_only_hint = false,
-            destructive_hint = false
+            destructive_hint = false,
+            idempotent_hint = false,
+            open_world_hint = false
         )
     )]
     async fn clear_footswitch(
@@ -1167,7 +1221,9 @@ impl Server {
         annotations(
             title = "Assign an expression pedal",
             read_only_hint = false,
-            destructive_hint = false
+            destructive_hint = false,
+            idempotent_hint = false,
+            open_world_hint = false
         )
     )]
     async fn assign_expression(
@@ -1198,7 +1254,9 @@ impl Server {
         annotations(
             title = "Clear an expression pedal",
             read_only_hint = false,
-            destructive_hint = false
+            destructive_hint = false,
+            idempotent_hint = false,
+            open_world_hint = false
         )
     )]
     async fn clear_expression(
@@ -1215,7 +1273,8 @@ impl Server {
             title = "Set the preset level",
             read_only_hint = false,
             destructive_hint = false,
-            idempotent_hint = true
+            idempotent_hint = true,
+            open_world_hint = false
         )
     )]
     async fn set_preset_level(&self, Parameters(Level { level }): Parameters<Level>) -> Reply {
@@ -1228,7 +1287,9 @@ impl Server {
         annotations(
             title = "Measure loudness",
             read_only_hint = false,
-            destructive_hint = false
+            destructive_hint = false,
+            idempotent_hint = false,
+            open_world_hint = false
         )
     )]
     async fn measure_loudness(
@@ -1276,7 +1337,8 @@ impl Server {
             title = "Set the tempo",
             read_only_hint = false,
             destructive_hint = false,
-            idempotent_hint = true
+            idempotent_hint = true,
+            open_world_hint = false
         )
     )]
     async fn set_tempo(&self, Parameters(Tempo { bpm }): Parameters<Tempo>) -> Reply {
@@ -1290,7 +1352,8 @@ impl Server {
             title = "Rename the preset",
             read_only_hint = false,
             destructive_hint = false,
-            idempotent_hint = true
+            idempotent_hint = true,
+            open_world_hint = false
         )
     )]
     async fn rename_preset(&self, Parameters(Name { name }): Parameters<Name>) -> Reply {
@@ -1306,7 +1369,9 @@ impl Server {
         annotations(
             title = "Save the preset",
             read_only_hint = false,
-            destructive_hint = true
+            destructive_hint = true,
+            idempotent_hint = false,
+            open_world_hint = false
         )
     )]
     async fn save_preset(
@@ -1325,7 +1390,9 @@ impl Server {
         annotations(
             title = "Clear a preset",
             read_only_hint = false,
-            destructive_hint = true
+            destructive_hint = true,
+            idempotent_hint = false,
+            open_world_hint = false
         )
     )]
     async fn clear_preset(
@@ -1347,7 +1414,9 @@ impl Server {
         annotations(
             title = "Export a preset",
             read_only_hint = false,
-            destructive_hint = false
+            destructive_hint = false,
+            idempotent_hint = false,
+            open_world_hint = false
         )
     )]
     async fn export_preset(
@@ -1367,7 +1436,9 @@ impl Server {
         annotations(
             title = "Import a preset",
             read_only_hint = false,
-            destructive_hint = false
+            destructive_hint = false,
+            idempotent_hint = false,
+            open_world_hint = false
         )
     )]
     async fn import_preset(
@@ -1388,7 +1459,9 @@ impl Server {
         annotations(
             title = "Move a preset",
             read_only_hint = false,
-            destructive_hint = true
+            destructive_hint = true,
+            idempotent_hint = false,
+            open_world_hint = false
         )
     )]
     async fn move_preset(
@@ -1410,7 +1483,13 @@ impl Server {
 
     #[tool(
         description = "Load a preset from a song, which makes the song the current one. set_tempo then sets the song's own tempo, when it has one.",
-        annotations(title = "Load a song", read_only_hint = false, destructive_hint = true)
+        annotations(
+            title = "Load a song",
+            read_only_hint = false,
+            destructive_hint = true,
+            idempotent_hint = false,
+            open_world_hint = false
+        )
     )]
     async fn load_song(
         &self,
@@ -1429,7 +1508,13 @@ impl Server {
 
     #[tool(
         description = "Read a part of the unit outside its presets: settings, mixer, songs, setlists, saved blocks, impulse responses, the SD card and more. Settings carry the names of the commands that change them.",
-        annotations(title = "Read the unit", read_only_hint = true)
+        annotations(
+            title = "Read the unit",
+            read_only_hint = true,
+            destructive_hint = false,
+            idempotent_hint = true,
+            open_world_hint = false
+        )
     )]
     async fn read_unit(
         &self,
@@ -1456,6 +1541,8 @@ impl Server {
         annotations(
             title = "Find commands",
             read_only_hint = true,
+            destructive_hint = false,
+            idempotent_hint = true,
             open_world_hint = false
         )
     )]
@@ -1480,7 +1567,9 @@ impl Server {
         annotations(
             title = "Send a command",
             read_only_hint = false,
-            destructive_hint = true
+            destructive_hint = true,
+            idempotent_hint = false,
+            open_world_hint = false
         )
     )]
     async fn send_command(
@@ -1500,7 +1589,13 @@ impl Server {
 
     #[tool(
         description = "The backups kept when a preset was overwritten or cleared, newest first.",
-        annotations(title = "List backups", read_only_hint = true, open_world_hint = false)
+        annotations(
+            title = "List backups",
+            read_only_hint = true,
+            destructive_hint = false,
+            idempotent_hint = true,
+            open_world_hint = false
+        )
     )]
     async fn list_backups(&self) -> Reply {
         let mut backups = Vec::new();
@@ -1521,7 +1616,9 @@ impl Server {
         annotations(
             title = "Use a control",
             read_only_hint = false,
-            destructive_hint = false
+            destructive_hint = false,
+            idempotent_hint = false,
+            open_world_hint = false
         )
     )]
     async fn use_control(&self, Parameters(Midi { control, value }): Parameters<Midi>) -> Reply {
@@ -1538,7 +1635,8 @@ impl Server {
             title = "Release the unit",
             read_only_hint = false,
             destructive_hint = false,
-            idempotent_hint = true
+            idempotent_hint = true,
+            open_world_hint = false
         )
     )]
     async fn release(&self) -> Reply {
