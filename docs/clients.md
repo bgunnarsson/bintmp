@@ -83,9 +83,10 @@ starts over each time it is started.
 ## Which tools to allow without asking
 
 Clients can ask before each call. The tools that only read are `status`,
-`list_presets`, `get_preset`, `list_models` and `list_backups`, and they are
-marked read-only for clients that look. Keep the question on for `save_preset`,
-`clear_preset` and `import_preset`, which change what is stored on the unit.
+`list_presets`, `get_preset`, `list_models`, `read_unit`, `find_commands` and
+`list_backups`, and they are marked read-only for clients that look. Keep the
+question on for `save_preset`, `clear_preset`, `import_preset`, `move_preset` and
+`send_command`, which can change what is stored on the unit.
 
 ## When it does not work
 
