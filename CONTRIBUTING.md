@@ -40,6 +40,7 @@ Linux and Windows, and [not on a Mac](docs/ci.md).
 | `sim.rs` | The simulated unit |
 | `midi.rs` | Control changes over USB MIDI |
 | `audio.rs` | Sound to and from the unit over USB |
+| `guitars.rs` | The guitars someone has recorded |
 
 `crates/bintmp` is the MCP server: `server.rs` has the tools and `main.rs` the
 command line.

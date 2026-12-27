@@ -1,11 +1,18 @@
 //! The unit as MCP tools.
 
-use std::{fs, path::PathBuf, sync::Arc};
+use std::{
+    fs,
+    path::{Path, PathBuf},
+    sync::Arc,
+};
 
 use bintmp_core::{
-    Device, Error, catalog,
+    Device, Error,
+    audio::RATE,
+    catalog,
     commands::{self, Area, Guard},
     device::{Function, Guitar, Look, Pedal, Range, Switch, Unit, is_empty},
+    guitars::Guitars,
     message::{BASE_SCENE, Bank},
     midi,
     preset::{Block, Preset, same},
@@ -36,10 +43,29 @@ const SIMULATED: &str =
 
 type Reply = Result<String, String>;
 
+/// Where bintmp keeps what it writes for itself.
+#[derive(Clone)]
+pub struct Folders {
+    pub backups: PathBuf,
+    pub guitars: PathBuf,
+}
+
+impl Folders {
+    /// A simulated unit has folders of its own, so that nothing of it is taken for real.
+    pub fn new(data: &Path, simulated: bool) -> Self {
+        let prefix = if simulated { "simulated-" } else { "" };
+        let folder = |name: &str| data.join(format!("{prefix}{name}"));
+        Self {
+            backups: folder("backups"),
+            guitars: folder("guitars"),
+        }
+    }
+}
+
 #[derive(Clone)]
 pub struct Server {
     device: Arc<Device>,
-    backups: PathBuf,
+    folders: Folders,
     simulated: bool,
 }
 
@@ -517,9 +543,58 @@ struct SendCommand {
 struct MeasureLoudness {
     /// Their names, their numbers from 1, or "base". Leave out for the base scene and every other.
     scenes: Option<Vec<String>>,
-    /// The kind of guitar that plays. Pick the one nearest to the user's.
+    #[serde(flatten)]
+    player: Player,
+}
+
+/// What plays through the preset.
+#[derive(Deserialize, schemars::JsonSchema)]
+struct Player {
+    /// One of the user's own guitars from list_guitars, which says more than the pickups do.
+    guitar: Option<String>,
+    /// Without a guitar, the kind that plays. Pick the one nearest to the user's.
     #[serde(default)]
     pickups: Pickups,
+    /// How much to turn the guitar down, in dB. 10 or 20 shows whether an amp loses its level with a weaker guitar.
+    #[serde(default)]
+    #[schemars(range(min = 0, max = 40))]
+    quieter_db: f64,
+}
+
+impl Player {
+    fn guitar(self, guitars: &Guitars) -> Result<Guitar, Error> {
+        if !(0.0..=40.0).contains(&self.quieter_db) {
+            return Err(Error::Invalid(
+                "The guitar can be turned down by 0 to 40 dB.".into(),
+            ));
+        }
+        let guitar = match self.guitar {
+            Some(name) => Guitar::Own(guitars.read(&name)?),
+            None => self.pickups.into(),
+        };
+        Ok(if self.quieter_db > 0.0 {
+            guitar.quieter(self.quieter_db)
+        } else {
+            guitar
+        })
+    }
+}
+
+#[derive(Deserialize, schemars::JsonSchema)]
+struct RecordGuitar {
+    /// What to call it, like "KKV bridge drop D".
+    name: String,
+    /// From 4 to 30. Every scene that is measured with it takes that long.
+    #[serde(default = "ten")]
+    #[schemars(range(min = 4, max = 30))]
+    seconds: u32,
+    /// Write over the recording that has this name.
+    #[serde(default)]
+    replace: bool,
+}
+
+fn ten() -> u32 {
+    10
 }
 
 #[derive(Clone, Copy, Default, Deserialize, schemars::JsonSchema)]
@@ -661,10 +736,10 @@ impl Control {
 
 #[tool_router]
 impl Server {
-    pub fn new(device: Device, backups: PathBuf, simulated: bool) -> Self {
+    pub fn new(device: Device, folders: Folders, simulated: bool) -> Self {
         Self {
             device: Arc::new(device),
-            backups,
+            folders,
             simulated,
         }
     }
@@ -1283,7 +1358,7 @@ impl Server {
     }
 
     #[tool(
-        description = "Measure how loud scenes of the preset playing now are, by playing a recorded guitar through them over USB. Use it to match scenes: each has its LUFS, its peak, and how much louder it is than the first one. It takes 8 seconds a scene, and meanwhile the unit plays the recording quietly and the user's guitar is silent, so tell the user first. It changes no setting, but the unit counts the preset as edited afterwards.",
+        description = "Measure how loud scenes of the preset playing now are, by playing a recorded guitar through them over USB. Use it to match scenes: each has its LUFS, its peak, and how much louder it is than the first one. It takes 8 seconds a scene, or 2 more than the user's own recording, and meanwhile the unit plays the recording quietly and the user's guitar is silent, so tell the user first. It changes no setting, but the unit counts the preset as edited afterwards.",
         annotations(
             title = "Measure loudness",
             read_only_hint = false,
@@ -1294,9 +1369,11 @@ impl Server {
     )]
     async fn measure_loudness(
         &self,
-        Parameters(MeasureLoudness { scenes, pickups }): Parameters<MeasureLoudness>,
+        Parameters(MeasureLoudness { scenes, player }): Parameters<MeasureLoudness>,
     ) -> Reply {
+        let guitars = self.guitars();
         self.run(move |unit| {
+            let guitar = player.guitar(&guitars)?;
             let preset = unit.playing()?;
             let slots = match scenes {
                 Some(scenes) if scenes.is_empty() => {
@@ -1311,8 +1388,7 @@ impl Server {
                     .chain(0..preset.scenes().len() as u32)
                     .collect(),
             };
-            let measured = unit.measure(&slots, pickups.into())?;
-            let tenths = |db: f64| (db * 10.0).round() / 10.0;
+            let measured = unit.measure(&slots, &guitar)?;
             let names = preset.scenes();
             let loudness: Vec<_> = slots
                 .iter()
@@ -1329,6 +1405,64 @@ impl Server {
             Ok(json!({ "loudness": loudness }).to_string())
         })
         .await
+    }
+
+    #[tool(
+        description = "Record the user's guitar through the unit, before the preset, to measure with it later. It starts at once, so have them ready to play first, and ask them to play as they do in the preset. Silence before and after is cut.",
+        annotations(
+            title = "Record a guitar",
+            read_only_hint = false,
+            destructive_hint = true,
+            idempotent_hint = false,
+            open_world_hint = false
+        )
+    )]
+    async fn record_guitar(
+        &self,
+        Parameters(RecordGuitar {
+            name,
+            seconds,
+            replace,
+        }): Parameters<RecordGuitar>,
+    ) -> Reply {
+        let guitars = self.guitars();
+        self.run(move |unit| {
+            // Before anyone plays for nothing.
+            guitars.path(&name)?;
+            if !replace {
+                guitars.refuse_taken(&name)?;
+            }
+            let recorded = unit.record_guitar(seconds)?;
+            let path = guitars.write(&name, &recorded, replace)?;
+            let peak = recorded.iter().fold(0.0_f32, |peak, s| peak.max(s.abs()));
+            let mut answer = json!({
+                "guitar": name.trim(),
+                "seconds": tenths(recorded.len() as f64 / f64::from(RATE)),
+                "peak_dbfs": tenths(20.0 * f64::from(peak).log10()),
+                "file": path,
+            });
+            if peak >= 0.99 {
+                answer["warning"] =
+                    json!("It clips. Turn the guitar down a little and record again.");
+            }
+            Ok(answer.to_string())
+        })
+        .await
+    }
+
+    #[tool(
+        description = "The user's own guitars that record_guitar has recorded, to measure loudness with.",
+        annotations(
+            title = "List guitars",
+            read_only_hint = true,
+            destructive_hint = false,
+            idempotent_hint = true,
+            open_world_hint = false
+        )
+    )]
+    async fn list_guitars(&self) -> Reply {
+        let guitars = self.guitars().list().map_err(|e| e.to_string())?;
+        Ok(json!({ "guitars": guitars }).to_string())
     }
 
     #[tool(
@@ -1599,8 +1733,8 @@ impl Server {
     )]
     async fn list_backups(&self) -> Reply {
         let mut backups = Vec::new();
-        if self.backups.exists() {
-            for entry in fs::read_dir(&self.backups).map_err(|e| e.to_string())? {
+        if self.folders.backups.exists() {
+            for entry in fs::read_dir(&self.folders.backups).map_err(|e| e.to_string())? {
                 let entry = entry.map_err(|e| e.to_string())?;
                 let changed = entry.metadata().and_then(|m| m.modified());
                 backups.push((changed.map_err(|e| e.to_string())?, entry.path()));
@@ -1647,6 +1781,10 @@ impl Server {
         .await
     }
 
+    fn guitars(&self) -> Guitars {
+        Guitars::new(self.folders.guitars.clone())
+    }
+
     async fn run(
         &self,
         operation: impl FnOnce(&mut Unit) -> Result<String, Error> + Send + 'static,
@@ -1677,6 +1815,10 @@ impl ServerHandler for Server {
             .with_server_info(Implementation::new("bintmp", env!("CARGO_PKG_VERSION")))
             .with_instructions(instructions)
     }
+}
+
+fn tenths(number: f64) -> f64 {
+    (number * 10.0).round() / 10.0
 }
 
 pub fn bank_name(bank: Bank) -> &'static str {
@@ -1960,7 +2102,7 @@ mod tests {
     #[tokio::test]
     async fn status_answers_without_a_unit() {
         let device = Device::new(|| Err(Error::NotFound), UsbAudio, PathBuf::new());
-        let server = Server::new(device, PathBuf::new(), false);
+        let server = Server::new(device, Folders::new(Path::new(""), false), false);
         let status: Value = serde_json::from_str(&server.status().await.unwrap()).unwrap();
         assert_eq!(status["connected"], false);
         assert!(status["why"].as_str().unwrap().contains("plugged in"));

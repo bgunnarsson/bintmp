@@ -17,8 +17,9 @@ use serde_json::{Map, Value, json};
 
 use crate::{
     Error, Result,
-    audio::Audio,
+    audio::{Audio, RATE},
     catalog,
+    device::Guitar,
     message::{BASE_SCENE, CONNECTION, PRESET, SETTINGS, message},
     preset::{Block, Landing, Preset},
     protocol,
@@ -196,6 +197,18 @@ impl Audio for Sound {
             [sample * gain as f32; 2]
         });
         Ok(heard.collect())
+    }
+
+    /// Someone who waits a second, and then plays what bintmp comes with.
+    fn record(&self, samples: usize) -> Result<Vec<f32>> {
+        let unit = self.0.lock().expect("no simulated call panicked");
+        if unit.general.setting("reampModeActive") == true {
+            return Ok(vec![0.0; samples]);
+        }
+        let mut heard = vec![0.0; RATE as usize];
+        heard.extend(Guitar::SingleCoil.samples());
+        heard.resize(samples, 0.0);
+        Ok(heard)
     }
 }
 

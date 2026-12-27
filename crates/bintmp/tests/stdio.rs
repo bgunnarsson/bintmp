@@ -100,7 +100,7 @@ fn every_tool_gives_all_four_hints() {
     let mut client = Client::new("tools");
     let tools = client.request("tools/list", json!({}))["tools"].clone();
     let tools = tools.as_array().unwrap();
-    assert_eq!(tools.len(), 38);
+    assert_eq!(tools.len(), 40);
     let reference = include_str!("../../../docs/tools.md");
     let mut idempotent = Vec::new();
     for tool in tools {
@@ -133,6 +133,7 @@ fn every_tool_gives_all_four_hints() {
             "find_commands",
             "get_preset",
             "list_backups",
+            "list_guitars",
             "list_models",
             "list_presets",
             "read_unit",
@@ -276,6 +277,37 @@ fn scenes_are_compared_by_loudness() {
     let all = client.json("measure_loudness", json!({ "pickups": "humbucker" }));
     assert_eq!(all["loudness"].as_array().unwrap().len(), 5);
     assert_eq!(all["loudness"][0]["scene"], "base");
+}
+
+#[test]
+fn a_recorded_guitar_plays_through_the_preset() {
+    let mut client = Client::new("guitar");
+    let ask = json!({ "scenes": ["base"], "guitar": "Strat" });
+    let none = client.call("measure_loudness", ask.clone()).unwrap_err();
+    assert!(none.contains("record_guitar"), "{none}");
+
+    let recorded = client.json("record_guitar", json!({ "name": "Strat" }));
+    // The simulated player waits a second, and then plays for six.
+    let seconds = recorded["seconds"].as_f64().unwrap();
+    assert!((4.0..=6.1).contains(&seconds), "{recorded}");
+    assert!(fs::metadata(recorded["file"].as_str().unwrap()).is_ok());
+    let again = client.call("record_guitar", json!({ "name": "Strat" }));
+    assert!(again.unwrap_err().contains("already"));
+    client
+        .call("record_guitar", json!({ "name": "Strat", "replace": true }))
+        .unwrap();
+    let listed = client.json("list_guitars", json!({}));
+    assert_eq!(listed["guitars"], json!(["Strat"]));
+
+    let full = client.json("measure_loudness", ask.clone());
+    let mut quieter = ask;
+    quieter["quieter_db"] = json!(10);
+    let weak = client.json("measure_loudness", quieter);
+    let lufs = |m: &Value| m["loudness"][0]["lufs"].as_f64().unwrap();
+    assert!(
+        (lufs(&full) - lufs(&weak) - 10.0).abs() < 0.2,
+        "{full} {weak}"
+    );
 }
 
 #[test]

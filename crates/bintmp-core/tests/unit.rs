@@ -446,7 +446,7 @@ fn scenes_are_measured_and_left_as_they_were() {
     rig.run(|u| u.load_scene(1, false)).unwrap();
     let before = rig.run(|u| u.playing()).unwrap();
     let measured = rig
-        .run(|u| u.measure(&[0, 1, BASE_SCENE], Guitar::SingleCoil))
+        .run(|u| u.measure(&[0, 1, BASE_SCENE], &Guitar::SingleCoil))
         .unwrap();
     // The amp is at 0.35 in Rhythm and in the base scene, and at 0.45 in Lead.
     let louder = measured[1].lufs - measured[0].lufs;
@@ -459,17 +459,17 @@ fn scenes_are_measured_and_left_as_they_were() {
 
     // The preset level counts, and turning it down to measure does not.
     rig.run(|u| u.set_level(0.64)).unwrap();
-    let again = rig.run(|u| u.measure(&[1], Guitar::SingleCoil)).unwrap();
+    let again = rig.run(|u| u.measure(&[1], &Guitar::SingleCoil)).unwrap();
     assert!((again[0].lufs - measured[1].lufs - 6.02).abs() < 0.05);
 
-    assert!(rig.run(|u| u.measure(&[7], Guitar::Humbucker)).is_err());
+    assert!(rig.run(|u| u.measure(&[7], &Guitar::Humbucker)).is_err());
 }
 
 #[test]
 fn a_silent_scene_is_an_error_and_leaves_the_guitar_on() {
     let rig = Rig::new("silent");
     rig.run(|u| u.load(user(3), false)).unwrap();
-    let silent = rig.run(|u| u.measure(&[0, 2], Guitar::Humbucker));
+    let silent = rig.run(|u| u.measure(&[0, 2], &Guitar::Humbucker));
     assert!(matches!(silent, Err(Error::Sound(m)) if m.contains("silence")));
     assert!(!rig.simulator.reamping());
     let after = rig.run(|u| u.playing()).unwrap();

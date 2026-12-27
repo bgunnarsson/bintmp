@@ -4,6 +4,13 @@ What someone using bintmp would notice, newest first. Versions follow
 [semantic versioning](https://semver.org): before 1.0, a minor version can change
 how a tool is called.
 
+## Unreleased
+
+- `record_guitar` records your own guitar before the preset, and `measure_loudness` plays
+  it instead of the recording bintmp comes with when `guitar` names it. `list_guitars`
+  lists them.
+- `measure_loudness` takes `quieter_db`, to try a preset with a weaker guitar.
+
 ## 0.2.2 (2026-12-26)
 
 - Every tool tells clients whether it only reads, whether it can destroy something,

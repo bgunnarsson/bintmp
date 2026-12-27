@@ -6,7 +6,7 @@ use anyhow::{Context, bail};
 use bintmp_core::{Device, audio::UsbAudio, message::Bank, sim::Simulator, transport::Usb};
 use rmcp::ServiceExt;
 
-use crate::server::{Server, bank_name, describe};
+use crate::server::{Folders, Server, bank_name, describe};
 
 const USAGE: &str = "\
 bintmp              serve the Tone Master Pro over MCP on stdin and stdout
@@ -25,15 +25,15 @@ async fn main() -> anyhow::Result<()> {
 
     let server = match args[..] {
         [] => {
-            let backups = data.join("backups");
-            Server::new(usb(backups.clone()), backups, false)
+            let folders = Folders::new(&data, false);
+            Server::new(usb(folders.backups.clone()), folders, false)
         }
         ["--simulate"] => {
-            let backups = data.join("simulated-backups");
+            let folders = Folders::new(&data, true);
             let simulator = Simulator::default();
             let audio = simulator.audio();
-            let device = Device::new(move || simulator.connect(), audio, backups.clone());
-            Server::new(device, backups, true)
+            let device = Device::new(move || simulator.connect(), audio, folders.backups.clone());
+            Server::new(device, folders, true)
         }
         ["check"] => return check(&usb(data.join("backups"))),
         ["--help" | "-h"] => {

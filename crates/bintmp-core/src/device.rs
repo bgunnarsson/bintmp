@@ -30,6 +30,7 @@ mod arrange;
 mod assign;
 mod general;
 mod loudness;
+mod record;
 
 pub use assign::{Function, Look, Pedal, Range, Switch};
 pub use loudness::{Guitar, Loudness};

@@ -1,6 +1,6 @@
 # Tools
 
-The 38 tools bintmp serves, as an MCP client sees them. You do not call these
+The 40 tools bintmp serves, as an MCP client sees them. You do not call these
 yourself: you say what you want, and the client picks. This is for knowing what
 it can do, and for reading what it did.
 
@@ -17,7 +17,9 @@ once.
 | `get_preset` | A preset's blocks in signal order, every setting, its scenes, footswitches, expression, level, tempo and processing | `slot`, or none for the one playing; `raw` for the unit's own JSON |
 | `list_models` | Amps, cabinets, pedals and effects, by name, the gear they are modelled on, category or type | `query` |
 | `list_backups` | The backups bintmp has kept, newest first | |
-| `measure_loudness` | How loud each scene of the preset playing now is, by playing a recorded guitar through it over USB | `scenes`, or none for all; `pickups` (`single_coil` or `humbucker`) |
+| `measure_loudness` | How loud each scene of the preset playing now is, by playing a recorded guitar through it over USB | `scenes`, or none for all; `guitar`, or `pickups` (`single_coil` or `humbucker`); `quieter_db` |
+| `record_guitar` | Record your guitar before the preset, to measure with it | `name`, `seconds`, `replace` |
+| `list_guitars` | The guitars you have recorded | |
 
 `get_preset` gives each block an address such as `G1/ACD_TubeScreamer`: the
 signal path, then the block. The editing tools take that address.
@@ -32,6 +34,11 @@ waiting. The preset level goes down to 0.1 while the recording plays and back up
 afterwards, so the unit counts the preset as edited, with nothing changed. The
 recording is not your guitar: trust the difference between scenes more than the
 numbers themselves.
+
+To measure with your own, let `record_guitar` record you once for each guitar and tuning.
+It starts at once and cuts the silence before and after. The recordings are WAV files in
+`~/.local/share/bintmp/guitars`. `quieter_db` turns the guitar down, which shows whether
+a preset loses its level with weaker pickups or a lighter hand.
 
 ## Changing the preset that is playing
 

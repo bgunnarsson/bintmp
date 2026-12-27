@@ -8,7 +8,12 @@ use serde_json::{Map, json};
 
 use super::Unit;
 use crate::{
-    Error, Result, audio::RATE, invalid, message::BASE_SCENE, protocol, session::Location,
+    Error, Result,
+    audio::{Audio, RATE},
+    invalid,
+    message::BASE_SCENE,
+    protocol,
+    session::Location,
 };
 
 /// The preset level while it is measured, so that what the unit plays stays quiet.
@@ -21,17 +26,27 @@ const TAIL: usize = RATE as usize * 4 / 5;
 /// reach the preset, what comes back is its noise, which holds still.
 const MOVES: f64 = 0.4;
 
-/// Which recorded guitar plays. Both are synthetic, six seconds long, in one channel.
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+/// Which recorded guitar plays, in one channel.
+#[derive(Debug, Clone, PartialEq)]
 pub enum Guitar {
+    /// Synthetic and six seconds long, like the next.
     SingleCoil,
     Humbucker,
+    /// The user's own.
+    Own(Vec<f32>),
 }
 
 impl Guitar {
-    fn samples(self) -> Vec<f32> {
+    /// The same guitar turned down, which shows what a weaker one gets from the preset.
+    pub fn quieter(self, db: f64) -> Self {
+        let gain = 10_f64.powf(-db / 20.0) as f32;
+        Self::Own(self.samples().iter().map(|sample| sample * gain).collect())
+    }
+
+    pub fn samples(&self) -> Vec<f32> {
         const HEADER: usize = 44;
         let file: &[u8] = match self {
+            Self::Own(samples) => return samples.clone(),
             Self::SingleCoil => include_bytes!("../../data/guitar-singlecoil.wav"),
             Self::Humbucker => include_bytes!("../../data/guitar-humbucker.wav"),
         };
@@ -52,9 +67,9 @@ pub struct Loudness {
 }
 
 impl Unit {
-    /// Measure scenes one after another, about eight seconds each, and put the scene and
+    /// Measure scenes one after another, about two seconds more than the guitar each, and put the scene and
     /// the preset level back.
-    pub fn measure(&mut self, scenes: &[u32], guitar: Guitar) -> Result<Vec<Loudness>> {
+    pub fn measure(&mut self, scenes: &[u32], guitar: &Guitar) -> Result<Vec<Loudness>> {
         let before = self.playing()?;
         let count = before.scenes().len();
         if scenes
@@ -109,27 +124,31 @@ impl Unit {
         self.set_level(quiet)?;
         // Once for each scene: what is recorded later on the same one reads lower.
         self.reamp(true)?;
-        let heard = self.play(guitar);
+        let guitar = guitar.to_vec();
+        let heard = self.with_audio(move |audio| audio.play(&guitar));
         self.reamp(false)?;
         read(&heard?, 20.0 * (level / quiet).log10())
     }
 
-    /// Play through the preset, and keep the connection alive meanwhile.
-    fn play(&mut self, guitar: &[f32]) -> Result<Vec<f32>> {
+    /// Play or record, and keep the connection alive meanwhile.
+    pub(super) fn with_audio(
+        &mut self,
+        work: impl FnOnce(&dyn Audio) -> Result<Vec<f32>> + Send,
+    ) -> Result<Vec<f32>> {
         let audio = self.audio.clone();
         thread::scope(|scope| {
-            let playing = scope.spawn(move || audio.play(guitar));
-            while !playing.is_finished() {
+            let working = scope.spawn(move || work(&*audio));
+            while !working.is_finished() {
                 self.session()?.pump(Duration::from_millis(20))?;
             }
-            playing
+            working
                 .join()
-                .unwrap_or_else(|_| Err(Error::Sound("playing it failed".into())))
+                .unwrap_or_else(|_| Err(Error::Sound("it stopped halfway".into())))
         })
     }
 
     /// Take the instrument input from the computer, or from the guitar again.
-    fn reamp(&mut self, on: bool) -> Result<()> {
+    pub(super) fn reamp(&mut self, on: bool) -> Result<()> {
         let values = Map::from_iter([("value".to_owned(), json!(on))]);
         let sent = protocol::encode("reampModeActive", &values)?;
         let session = self.session()?;

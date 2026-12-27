@@ -6,6 +6,7 @@ pub mod catalog;
 pub mod commands;
 pub mod device;
 pub mod error;
+pub mod guitars;
 pub mod message;
 pub mod midi;
 pub mod preset;
