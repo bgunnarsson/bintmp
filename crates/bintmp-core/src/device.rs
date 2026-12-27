@@ -33,7 +33,7 @@ mod loudness;
 mod record;
 
 pub use assign::{Function, Look, Pedal, Range, Switch};
-pub use loudness::{Guitar, Loudness};
+pub use loudness::{Guitar, Limit, Loudness, Matched, Measured};
 
 /// How long an unused connection is kept, before Pro Control may have the unit again.
 const IDLE: Duration = Duration::from_secs(60);

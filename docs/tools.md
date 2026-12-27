@@ -1,6 +1,6 @@
 # Tools
 
-The 40 tools bintmp serves, as an MCP client sees them. You do not call these
+The 41 tools bintmp serves, as an MCP client sees them. You do not call these
 yourself: you say what you want, and the client picks. This is for knowing what
 it can do, and for reading what it did.
 
@@ -17,7 +17,7 @@ once.
 | `get_preset` | A preset's blocks in signal order, every setting, its scenes, footswitches, expression, level, tempo and processing | `slot`, or none for the one playing; `raw` for the unit's own JSON |
 | `list_models` | Amps, cabinets, pedals and effects, by name, the gear they are modelled on, category or type | `query` |
 | `list_backups` | The backups bintmp has kept, newest first | |
-| `measure_loudness` | How loud each scene of the preset playing now is, by playing a recorded guitar through it over USB | `scenes`, or none for all; `guitar`, or `pickups` (`single_coil` or `humbucker`); `quieter_db` |
+| `measure_loudness` | How loud each scene of the preset playing now is, by playing a recorded guitar through it over USB | `scenes`, or none for all; `slots` for stored presets; `guitar`, or `pickups` (`single_coil` or `humbucker`); `quieter_db` |
 | `record_guitar` | Record your guitar before the preset, to measure with it | `name`, `seconds`, `replace` |
 | `list_guitars` | The guitars you have recorded | |
 
@@ -54,11 +54,16 @@ All of these are unsaved.
 | `use_saved_block` | Swap a block for one saved on the unit, settings and all | `block`, `model`, `index` |
 | `set_routing` | Run the signal paths in series, in parallel or split. Says which blocks did not survive | `routing` |
 | `set_preset_level` | Set the preset's output level | `level`, 0 to 1 |
+| `match_loudness` | Bring scenes to a loudness with their amps' output level, measuring until they are there | `targets`: `scene`, `lufs`; `guitar`, `pickups`, `quieter_db` |
 | `set_tempo` | Set the tempo that delays and modulation follow | `bpm`, 20 to 300 |
 | `rename_preset` | Rename the preset | `name` |
 
 Blocks are added, replaced, moved and removed in the base scene only, and so is
 the routing.
+
+`match_loudness` stops where the peaks would clip or the amp's output level is all the way
+up, and says so. A noise gate that closes on the recording makes a scene read too quiet, so
+turn it off while you match.
 
 ## Footswitches and pedals
 

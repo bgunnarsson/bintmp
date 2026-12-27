@@ -100,7 +100,7 @@ fn every_tool_gives_all_four_hints() {
     let mut client = Client::new("tools");
     let tools = client.request("tools/list", json!({}))["tools"].clone();
     let tools = tools.as_array().unwrap();
-    assert_eq!(tools.len(), 40);
+    assert_eq!(tools.len(), 41);
     let reference = include_str!("../../../docs/tools.md");
     let mut idempotent = Vec::new();
     for tool in tools {
@@ -136,6 +136,7 @@ fn every_tool_gives_all_four_hints() {
             "list_guitars",
             "list_models",
             "list_presets",
+            "match_loudness",
             "read_unit",
             "release",
             "rename_preset",
@@ -277,6 +278,49 @@ fn scenes_are_compared_by_loudness() {
     let all = client.json("measure_loudness", json!({ "pickups": "humbucker" }));
     assert_eq!(all["loudness"].as_array().unwrap().len(), 5);
     assert_eq!(all["loudness"][0]["scene"], "base");
+}
+
+#[test]
+fn scenes_are_brought_to_a_loudness() {
+    let mut client = Client::new("match");
+    client.call("load_scene", json!({ "scene": "2" })).unwrap();
+    let before = client.json("measure_loudness", json!({ "scenes": ["base", "Lead"] }));
+    let base = before["loudness"][0]["lufs"].as_f64().unwrap() - 1.0;
+    let targets = json!([
+        { "scene": "Lead", "lufs": base + 3.0 },
+        { "scene": "base", "lufs": base },
+    ]);
+    let matched = client.json("match_loudness", json!({ "targets": targets }));
+    for scene in matched["matched"].as_array().unwrap() {
+        let off = scene["lufs"].as_f64().unwrap() - scene["wanted_lufs"].as_f64().unwrap();
+        assert!(off.abs() <= 0.3, "{matched}");
+        assert!(scene["held_back"].is_null(), "{matched}");
+    }
+    // The scene that was playing plays again, and the preset level is as it was.
+    let preset = client.json("get_preset", json!({}));
+    assert_eq!(preset["scene"], "Lead");
+
+    let loud = json!({ "targets": [{ "scene": "base", "lufs": 0 }] });
+    let matched = client.json("match_loudness", loud);
+    assert!(matched["matched"][0]["held_back"].is_string(), "{matched}");
+}
+
+#[test]
+fn stored_presets_are_compared_by_loudness() {
+    let mut client = Client::new("slots");
+    client.call("load_preset", json!({ "slot": 3 })).unwrap();
+    let measured = client.json("measure_loudness", json!({ "slots": [1, 2] }));
+    let presets = measured["presets"].as_array().unwrap();
+    assert_eq!(presets[0]["name"], "E2E Rig");
+    assert_eq!(presets[0]["loudness"].as_array().unwrap().len(), 5);
+    assert_eq!(presets[1]["loudness"].as_array().unwrap().len(), 1);
+    let status = client.json("status", json!({}));
+    assert_eq!(status["slot"], 3);
+    assert_eq!(status["unsaved_edits"], false);
+
+    client.call("set_tempo", json!({ "bpm": 99 })).unwrap();
+    let refused = client.call("measure_loudness", json!({ "slots": [1] }));
+    assert!(refused.unwrap_err().contains("unsaved edits"));
 }
 
 #[test]

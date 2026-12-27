@@ -9,7 +9,10 @@ how a tool is called.
 - `record_guitar` records your own guitar before the preset, and `measure_loudness` plays
   it instead of the recording bintmp comes with when `guitar` names it. `list_guitars`
   lists them.
-- `measure_loudness` takes `quieter_db`, to try a preset with a weaker guitar.
+- `measure_loudness` takes `quieter_db`, to try a preset with a weaker guitar, and
+  `slots`, to measure stored presets one after another.
+- `match_loudness` brings scenes to the loudness you ask for, with the output level of
+  their amps.
 
 ## 0.2.2 (2026-12-26)
 

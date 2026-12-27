@@ -142,6 +142,12 @@ impl Preset {
             .map_or(BASE_SCENE, |s| s as u32)
     }
 
+    /// The name of the scene being played, or "base".
+    pub fn scene_name(&self) -> &str {
+        let scenes = self.scenes();
+        scenes.get(self.scene() as usize).copied().unwrap_or("base")
+    }
+
     /// Every block in signal order, group by group.
     pub fn blocks(&self) -> Vec<Block> {
         ["guitarNodes", "micNodes"]

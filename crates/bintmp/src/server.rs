@@ -11,7 +11,7 @@ use bintmp_core::{
     audio::RATE,
     catalog,
     commands::{self, Area, Guard},
-    device::{Function, Guitar, Look, Pedal, Range, Switch, Unit, is_empty},
+    device::{Function, Guitar, Limit, Look, Loudness, Pedal, Range, Switch, Unit, is_empty},
     guitars::Guitars,
     message::{BASE_SCENE, Bank},
     midi,
@@ -543,8 +543,25 @@ struct SendCommand {
 struct MeasureLoudness {
     /// Their names, their numbers from 1, or "base". Leave out for the base scene and every other.
     scenes: Option<Vec<String>>,
+    /// Measure these stored user presets instead of the one playing, each in all its scenes. Loads them one after another, and then the first one again.
+    slots: Option<Vec<u32>>,
     #[serde(flatten)]
     player: Player,
+}
+
+#[derive(Deserialize, schemars::JsonSchema)]
+struct MatchLoudness {
+    targets: Vec<Target>,
+    #[serde(flatten)]
+    player: Player,
+}
+
+#[derive(Deserialize, schemars::JsonSchema)]
+struct Target {
+    /// The scene's name, its number from 1, or "base".
+    scene: String,
+    /// How loud it should be, like -17.5. 3 more is clearly louder, as for a lead.
+    lufs: f64,
 }
 
 /// What plays through the preset.
@@ -1369,11 +1386,37 @@ impl Server {
     )]
     async fn measure_loudness(
         &self,
-        Parameters(MeasureLoudness { scenes, player }): Parameters<MeasureLoudness>,
+        Parameters(MeasureLoudness {
+            scenes,
+            slots,
+            player,
+        }): Parameters<MeasureLoudness>,
     ) -> Reply {
         let guitars = self.guitars();
         self.run(move |unit| {
             let guitar = player.guitar(&guitars)?;
+            if let Some(slots) = slots {
+                if scenes.is_some() || slots.is_empty() {
+                    return Err(Error::Invalid(
+                        "Give the slots to measure in all their scenes, or scenes of the preset playing now.".into(),
+                    ));
+                }
+                let presets: Vec<_> = unit
+                    .measure_slots(&slots, &guitar)?
+                    .into_iter()
+                    .map(|preset| {
+                        let mut listed = json!({ "slot": preset.slot, "name": preset.name });
+                        match preset.loudness {
+                            Ok(measured) => {
+                                listed["loudness"] = compared(&preset.scenes, &measured);
+                            }
+                            Err(why) => listed["not_measured"] = json!(why),
+                        }
+                        listed
+                    })
+                    .collect();
+                return Ok(json!({ "presets": presets }).to_string());
+            }
             let preset = unit.playing()?;
             let slots = match scenes {
                 Some(scenes) if scenes.is_empty() => {
@@ -1389,20 +1432,69 @@ impl Server {
                     .collect(),
             };
             let measured = unit.measure(&slots, &guitar)?;
-            let names = preset.scenes();
-            let loudness: Vec<_> = slots
-                .iter()
-                .zip(&measured)
-                .map(|(slot, loudness)| {
-                    json!({
-                        "scene": names.get(*slot as usize).unwrap_or(&"base"),
-                        "lufs": tenths(loudness.lufs),
-                        "peak_dbfs": tenths(loudness.peak_dbfs),
-                        "louder_than_first_db": tenths(loudness.lufs - measured[0].lufs),
-                    })
+            let names: Vec<_> = slots.iter().map(|slot| named(&preset, *slot)).collect();
+            Ok(json!({ "loudness": compared(&names, &measured) }).to_string())
+        })
+        .await
+    }
+
+    #[tool(
+        description = "Bring scenes of the preset playing now to a loudness, with the output level of the amps that play in them, which leaves the tone alone. It measures, turns up or down and measures again, with the guitar silent meanwhile, so tell the user first. Not saved. It stops short of clipping, and says what held a scene back.",
+        annotations(
+            title = "Match loudness",
+            read_only_hint = false,
+            destructive_hint = false,
+            idempotent_hint = true,
+            open_world_hint = false
+        )
+    )]
+    async fn match_loudness(
+        &self,
+        Parameters(MatchLoudness { targets, player }): Parameters<MatchLoudness>,
+    ) -> Reply {
+        let guitars = self.guitars();
+        self.run(move |unit| {
+            let guitar = player.guitar(&guitars)?;
+            let preset = unit.playing()?;
+            let mut wanted: Vec<(u32, f64)> = Vec::new();
+            for target in targets {
+                let scene = find_scene(&preset, &target.scene)?;
+                if wanted.iter().any(|(other, _)| *other == scene) {
+                    return Err(Error::Invalid(format!("{} is there twice.", target.scene)));
+                }
+                wanted.push((scene, target.lufs));
+            }
+            if wanted.is_empty() {
+                return Err(Error::Invalid("Say which scenes to match.".into()));
+            }
+            let matched: Vec<_> = unit
+                .match_loudness(wanted, &guitar)?
+                .into_iter()
+                .map(|scene| {
+                    let mut listed = json!({
+                        "scene": named(&preset, scene.scene),
+                        "wanted_lufs": scene.wanted,
+                        "lufs_before": tenths(scene.before.lufs),
+                        "lufs": tenths(scene.after.lufs),
+                        "peak_dbfs": tenths(scene.after.peak_dbfs),
+                        "changed": scene.changes,
+                    });
+                    if scene.after.peak_dbfs > -1.0 {
+                        listed["warning"] = json!("The peaks are close to clipping.");
+                    }
+                    match scene.held_back {
+                        Some(Limit::Amp) => {
+                            listed["held_back"] = json!("The amp's output level is all the way up. Raise the preset level, or bring the other scenes down to this one.");
+                        }
+                        Some(Limit::Peak) => {
+                            listed["held_back"] = json!("Any louder, and the peaks would clip. Bring the other scenes down to this one.");
+                        }
+                        None => {}
+                    }
+                    listed
                 })
                 .collect();
-            Ok(json!({ "loudness": loudness }).to_string())
+            Ok(json!({ "matched": matched }).to_string())
         })
         .await
     }
@@ -1817,6 +1909,23 @@ impl ServerHandler for Server {
     }
 }
 
+fn named(preset: &Preset, scene: u32) -> String {
+    let scenes = preset.scenes();
+    scenes.get(scene as usize).unwrap_or(&"base").to_string()
+}
+
+fn compared(scenes: &[String], measured: &[Loudness]) -> Value {
+    let listed = scenes.iter().zip(measured).map(|(scene, loudness)| {
+        json!({
+            "scene": scene,
+            "lufs": tenths(loudness.lufs),
+            "peak_dbfs": tenths(loudness.peak_dbfs),
+            "louder_than_first_db": tenths(loudness.lufs - measured[0].lufs),
+        })
+    });
+    listed.collect()
+}
+
 fn tenths(number: f64) -> f64 {
     (number * 10.0).round() / 10.0
 }
@@ -1852,7 +1961,7 @@ fn description(preset: &Preset) -> Value {
         "level": preset.level(),
         "bpm": preset.bpm(),
         "routing": preset.template(),
-        "scene": scene_name(preset),
+        "scene": preset.scene_name(),
         "scenes": scenes,
         "processing": processing(&blocks),
         "blocks": listed,
@@ -1883,14 +1992,6 @@ fn processing(blocks: &[Block]) -> String {
     format!("{:.1} of {}", catalog::load(blocks), catalog::budget())
 }
 
-fn scene_name(preset: &Preset) -> &str {
-    let scenes = preset.scenes();
-    scenes
-        .get(preset.scene() as usize)
-        .copied()
-        .unwrap_or("base")
-}
-
 /// Whether the scene being played keeps settings of its own for a block.
 fn has_own(preset: &Preset, block: &Block) -> bool {
     preset.scene_entry(block).is_some_and(|e| e.len() > 1)
@@ -1908,7 +2009,7 @@ fn answer(
 
 /// The scene being played, and what is not as it was.
 fn changes(before: &Preset, after: &Preset) -> Value {
-    let mut changed = json!({ "scene": scene_name(after) });
+    let mut changed = json!({ "scene": after.scene_name() });
     if after.scenes() != before.scenes() {
         changed["scenes"] = json!(after.scenes());
     }

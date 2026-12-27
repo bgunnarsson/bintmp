@@ -6,12 +6,13 @@ use ebur128::{EbuR128, Mode};
 use serde::Serialize;
 use serde_json::{Map, json};
 
-use super::Unit;
+use super::{Change, Unit};
 use crate::{
     Error, Result,
     audio::{Audio, RATE},
     invalid,
-    message::BASE_SCENE,
+    message::{BASE_SCENE, Bank},
+    preset::{Landing, Preset},
     protocol,
     session::Location,
 };
@@ -66,6 +67,51 @@ pub struct Loudness {
     pub peak_dbfs: f64,
 }
 
+/// A stored preset that was measured.
+#[derive(Debug, Clone)]
+pub struct Measured {
+    pub slot: u32,
+    pub name: String,
+    /// The base scene first.
+    pub scenes: Vec<String>,
+    /// One for each scene, or why there is none.
+    pub loudness: Result<Vec<Loudness>, String>,
+}
+
+/// A scene that was brought to a loudness, or as near as it goes.
+#[derive(Debug, Clone)]
+pub struct Matched {
+    pub scene: u32,
+    pub wanted: f64,
+    pub before: Loudness,
+    pub after: Loudness,
+    pub changes: Vec<Change>,
+    pub held_back: Option<Limit>,
+}
+
+/// What keeps a scene from getting louder.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum Limit {
+    /// The amp's output level is all the way up.
+    Amp,
+    /// The peaks would clip.
+    Peak,
+}
+
+/// What every amp calls its output level. It goes from 0 to 1 and does not change the
+/// tone, and half of it is 6 dB less.
+const OUTPUT: &str = "outputLevel";
+
+/// How near is near enough, in LU.
+const CLOSE: f64 = 0.3;
+
+/// How often a scene is turned up or down. A compressor or a limiter after the amp takes
+/// more than one.
+const ROUNDS: usize = 4;
+
+/// The highest that peaks may get, in dBFS.
+const HEADROOM: f64 = -1.0;
+
 impl Unit {
     /// Measure scenes one after another, about two seconds more than the guitar each, and put the scene and
     /// the preset level back.
@@ -107,6 +153,167 @@ impl Unit {
         }
         self.put_back(before.scene(), level, loaded)?;
         outcome.map(|()| measured)
+    }
+
+    /// Measure every scene of stored presets, one preset after another, and load the one
+    /// that was playing again. A preset that cannot be measured says why in its place.
+    pub fn measure_slots(&mut self, slots: &[u32], guitar: &Guitar) -> Result<Vec<Measured>> {
+        self.keep_edits(false)?;
+        let scene = self.playing()?.scene();
+        let loaded = self.session()?.state.loaded;
+        let mut measured = Vec::new();
+        let mut outcome = Ok(());
+        for slot in slots {
+            match self.measure_slot(*slot, guitar) {
+                Ok(preset) => measured.push(preset),
+                Err(error) => {
+                    outcome = Err(error);
+                    break;
+                }
+            }
+        }
+        // Measuring counts as an edit, and there is nothing in it to keep.
+        let back = match loaded {
+            Some(loaded) => self
+                .load(loaded, true)
+                .and_then(|_| self.load_scene(scene, true)),
+            None => self.playing(),
+        };
+        outcome?;
+        back?;
+        Ok(measured)
+    }
+
+    fn measure_slot(&mut self, slot: u32, guitar: &Guitar) -> Result<Measured> {
+        let target = Location {
+            bank: Bank::User,
+            slot,
+        };
+        let preset = self.load(target, true)?;
+        let names = preset.scenes();
+        let scenes: Vec<u32> = [BASE_SCENE]
+            .into_iter()
+            .chain(0..names.len() as u32)
+            .collect();
+        let loudness = match self.measure(&scenes, guitar) {
+            Ok(loudness) => Ok(loudness),
+            Err(why @ (Error::Sound(_) | Error::Invalid(_))) => Err(why.to_string()),
+            Err(error) => return Err(error),
+        };
+        Ok(Measured {
+            slot,
+            name: preset.name().to_owned(),
+            scenes: ["base"]
+                .iter()
+                .chain(&names)
+                .map(|name| (*name).to_owned())
+                .collect(),
+            loudness,
+        })
+    }
+
+    /// Bring scenes to a loudness with the output level of the amps that play in them,
+    /// measuring until they are there. Nothing is saved.
+    pub fn match_loudness(
+        &mut self,
+        mut targets: Vec<(u32, f64)>,
+        guitar: &Guitar,
+    ) -> Result<Vec<Matched>> {
+        if self.scenes_discard_edits()? {
+            return invalid(
+                "The unit is set to throw unsaved edits away when the scene changes, which would undo this. Change that setting first.",
+            );
+        }
+        if targets
+            .iter()
+            .any(|(_, lufs)| !(-60.0..=0.0).contains(lufs))
+        {
+            return invalid("A loudness goes from -60 to 0 LUFS.");
+        }
+        let at = self.playing()?.scene();
+        // The base scene first, because scenes can follow its settings.
+        targets.sort_by_key(|(scene, _)| *scene != BASE_SCENE);
+        let mut matched = Vec::new();
+        for (scene, lufs) in targets {
+            match self.match_scene(scene, lufs, guitar) {
+                Ok(scene) => matched.push(scene),
+                Err(error) => {
+                    self.load_scene(at, true)?;
+                    return Err(error);
+                }
+            }
+        }
+        self.load_scene(at, true)?;
+        Ok(matched)
+    }
+
+    fn match_scene(&mut self, scene: u32, wanted: f64, guitar: &Guitar) -> Result<Matched> {
+        let before = self.measure(&[scene], guitar)?[0];
+        let playing = self.load_scene(scene, true)?;
+        let amps = amps(&playing);
+        if amps.is_empty() {
+            return invalid(format!(
+                "No amp with an output level plays in {}.",
+                playing.scene_name()
+            ));
+        }
+        let started = amps.clone();
+        let mut levels = amps;
+        let mut after = before;
+        let mut held_back = None;
+        for _ in 0..ROUNDS {
+            let short = wanted - after.lufs;
+            if short.abs() <= CLOSE {
+                held_back = None;
+                break;
+            }
+            let loudest = levels.iter().map(|(_, level)| *level).fold(0.0, f64::max);
+            let (gain, limit) = step(short, after.peak_dbfs, loudest);
+            held_back = limit;
+            if gain.abs() < 0.05 {
+                break;
+            }
+            for (_, level) in &mut levels {
+                *level = (*level * 10_f64.powf(gain / 20.0)).min(1.0);
+            }
+            self.set_amps(scene, &levels)?;
+            after = self.measure(&[scene], guitar)?[0];
+        }
+        let changes = started
+            .into_iter()
+            .zip(levels)
+            .filter(|((_, before), (_, after))| before != after)
+            .map(|((block, before), (_, after))| Change {
+                block,
+                parameter: OUTPUT.into(),
+                before: before.into(),
+                after: after.into(),
+            })
+            .collect();
+        Ok(Matched {
+            scene,
+            wanted,
+            before,
+            after,
+            changes,
+            held_back,
+        })
+    }
+
+    fn set_amps(&mut self, scene: u32, levels: &[(String, f64)]) -> Result<()> {
+        let playing = self.load_scene(scene, true)?;
+        for (address, _) in levels {
+            let block = playing.block(address)?;
+            if scene != BASE_SCENE && playing.landing(&block, OUTPUT) != Landing::Scene {
+                self.edit_in_scene(address)?;
+            }
+        }
+        let wanted = levels
+            .iter()
+            .map(|(address, level)| (address.clone(), OUTPUT.to_owned(), json!(level)))
+            .collect();
+        self.set(wanted)?;
+        Ok(())
     }
 
     fn measure_scene(
@@ -200,6 +407,38 @@ impl Unit {
     }
 }
 
+/// The amps that play, by address, and their output levels.
+fn amps(playing: &Preset) -> Vec<(String, f64)> {
+    let blocks = playing.blocks().into_iter();
+    blocks
+        .filter(|b| b.parameters.get("bypass") != Some(&json!(true)))
+        .filter_map(|b| {
+            let level = b.parameters.get(OUTPUT)?.as_f64()?;
+            Some((format!("{}/{}", b.group, b.node), level))
+        })
+        .filter(|(_, level)| *level > 0.0)
+        .collect()
+}
+
+/// How many dB to turn amps up that are `short` of a loudness, and what stops them from
+/// going all the way.
+fn step(short: f64, peak: f64, loudest: f64) -> (f64, Option<Limit>) {
+    let room = [
+        (-20.0 * loudest.log10(), Limit::Amp),
+        ((HEADROOM - peak).max(0.0), Limit::Peak),
+    ];
+    let (most, limit) = if room[0].0 < room[1].0 {
+        room[0]
+    } else {
+        room[1]
+    };
+    if short > most {
+        (most, Some(limit))
+    } else {
+        (short, None)
+    }
+}
+
 /// How loud a recording is, once `quieter` dB are added back.
 fn read(stereo: &[f32], quieter: f64) -> Result<Loudness> {
     let step = RATE as usize / 5 * 2;
@@ -259,6 +498,16 @@ mod tests {
         let read = read(&tone(pauses), 0.0).unwrap();
         assert!((read.peak_dbfs + 20.0).abs() < 0.1, "{read:?}");
         assert!((-21.0..-19.9).contains(&read.lufs), "{read:?}");
+    }
+
+    #[test]
+    fn an_amp_is_turned_up_only_as_far_as_it_and_the_peaks_allow() {
+        assert_eq!(step(-4.0, -0.5, 1.0), (-4.0, None));
+        assert_eq!(step(3.0, -10.0, 0.5), (3.0, None));
+        assert_eq!(step(3.0, -2.0, 0.1), (1.0, Some(Limit::Peak)));
+        let (gain, limit) = step(9.0, -20.0, 0.5);
+        assert!((gain - 6.02).abs() < 0.01);
+        assert_eq!(limit, Some(Limit::Amp));
     }
 
     #[test]
