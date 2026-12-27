@@ -28,12 +28,14 @@ use crate::{
 
 mod arrange;
 mod assign;
+mod copy;
 mod general;
 mod loudness;
 mod record;
 mod restore;
 
 pub use assign::{Function, Look, Pedal, Range, Switch};
+pub use copy::{Copied, Copy};
 pub use loudness::{Guitar, Limit, Loudness, Matched, Measured};
 
 /// How long an unused connection is kept, before Pro Control may have the unit again.

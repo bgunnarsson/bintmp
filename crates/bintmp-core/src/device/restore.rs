@@ -95,7 +95,7 @@ impl Unit {
     }
 
     /// Give the blocks the settings that others of the same address have.
-    fn set_like(&mut self, wanted: &[Block]) -> Result<()> {
+    pub(super) fn set_like(&mut self, wanted: &[Block]) -> Result<()> {
         let playing = self.playing()?;
         let mut changes: Vec<(String, String, Value)> = Vec::new();
         for block in wanted {
@@ -125,13 +125,33 @@ impl Unit {
                 let sent = message::clear_footswitch(address, index as u32);
                 self.edit(&sent, |after| after.footswitch(address).len() == index)?;
             }
-            for (index, function) in (0..).zip(&was) {
-                let sent = message::set_footswitch(address, index, function);
-                self.edit(&sent, |after| {
-                    after.footswitch(address).len() == index as usize + 1
-                })?;
+            for (index, function) in was.iter().enumerate() {
+                self.put_on_footswitch(address, index, function)?;
             }
         }
+        Ok(())
+    }
+
+    /// Add a function that another preset stores, after the `index` that are there.
+    pub(super) fn put_on_footswitch(
+        &mut self,
+        address: u32,
+        index: usize,
+        function: &Value,
+    ) -> Result<()> {
+        let sent = message::set_footswitch(address, index as u32, function);
+        self.edit(&sent, |after| after.footswitch(address).len() == index + 1)?;
+        Ok(())
+    }
+
+    pub(super) fn put_on_pedal(
+        &mut self,
+        pedal: Pedal,
+        index: usize,
+        function: &Value,
+    ) -> Result<()> {
+        let sent = message::add_expression(pedal.wire(), function);
+        self.edit(&sent, |after| after.pedal(pedal.key()).len() == index + 1)?;
         Ok(())
     }
 
@@ -146,8 +166,7 @@ impl Unit {
                 self.clear_expression(pedal, None)?;
             }
             for (index, function) in was.iter().enumerate() {
-                let sent = message::add_expression(pedal.wire(), function);
-                self.edit(&sent, |after| after.pedal(pedal.key()).len() == index + 1)?;
+                self.put_on_pedal(pedal, index, function)?;
             }
         }
         Ok(())

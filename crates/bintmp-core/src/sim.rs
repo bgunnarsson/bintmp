@@ -59,9 +59,7 @@ struct Unit {
 
 impl Default for Simulator {
     fn default() -> Self {
-        let presets: Vec<Value> =
-            serde_json::from_str(include_str!("../data/simulated-presets.json"))
-                .expect("simulated-presets.json is valid");
+        let presets: Vec<Value> = serde_json::from_str(PRESETS).expect("the presets are valid");
         let mut user: Vec<_> = presets.iter().cloned().map(Some).collect();
         user.resize(SLOTS, None);
         Self(Arc::new(Mutex::new(Unit {
@@ -683,6 +681,8 @@ fn name(preset: &Value) -> String {
     Preset::new(preset.clone()).name().to_owned()
 }
 
+const PRESETS: &str = include_str!("../data/simulated-presets.json");
+
 /// A new node of `model`, under the first id of its kind that is free.
 fn fresh(nodes: &[Value], model: &str) -> Value {
     let taken = |id: &str| nodes.iter().any(|n| n["nodeId"] == *id);
@@ -697,6 +697,16 @@ fn fresh(nodes: &[Value], model: &str) -> Value {
         ("bypassType".to_owned(), json!("Pre")),
         ("level".to_owned(), json!(0.5)),
     ]);
+    // A block that is in its presets gets the settings it has there.
+    let presets: Vec<Value> = serde_json::from_str(PRESETS).expect("the presets are valid");
+    let known = presets.into_iter().map(Preset::new).find_map(|preset| {
+        let mut blocks = preset.blocks().into_iter();
+        blocks.find(|block| block.model == model)
+    });
+    if let Some(known) = known {
+        settings = known.parameters;
+        settings.insert("bypass".to_owned(), json!(false));
+    }
     if model == "ACD_PolyPitchShifter" {
         settings.insert("pitchshiftcoarse".to_owned(), json!(-2));
     }

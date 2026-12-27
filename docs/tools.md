@@ -1,6 +1,6 @@
 # Tools
 
-The 45 tools bintmp serves, as an MCP client sees them. You do not call these
+The 46 tools bintmp serves, as an MCP client sees them. You do not call these
 yourself: you say what you want, and the client picks. This is for knowing what
 it can do, and for reading what it did.
 
@@ -25,6 +25,10 @@ once.
 
 `get_preset` gives each block an address such as `G1/ACD_TubeScreamer`: the
 signal path, then the block. The editing tools take that address.
+
+`copy_blocks` gives a scene the settings that a scene of the same name has in the other
+preset. It leaves out a footswitch or a pedal that already does something here, or that
+also uses blocks that were not copied, and says which.
 
 `check_presets` reads settings and hears nothing. It finds:
 
@@ -59,6 +63,7 @@ All of these are unsaved.
 | --- | --- | --- |
 | `set_parameters` | Change settings, or bypass blocks. All are checked before the first is sent | `changes`: `block`, `parameter`, `value` |
 | `add_block` | Add a block with its default settings | `model`, `group`, `before` |
+| `copy_blocks` | Copy blocks from another preset with their settings, footswitches and pedals | `from`: a `slot` or a `file`; `blocks`, `scene`, `group`, `before`, `only_in_scenes` |
 | `replace_block` | Swap a block for another model. Footswitches and scenes that used the old one may lose track of it, and it lists the footswitches and pedals that did | `block`, `model` |
 | `remove_block` | Take a block out, and list the footswitches and pedals that still use it | `block` |
 | `move_block` | Move a block along its signal path, or to another one | `block`, `group`, `before` |

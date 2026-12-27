@@ -16,6 +16,8 @@ how a tool is called.
 - `take_snapshot` keeps the preset as it plays, unsaved edits and all, and
   `restore_snapshot` goes back to it. `compare_presets` says what differs between two
   presets, whether they play, are stored or are files.
+- `copy_blocks` copies blocks from another preset, with their settings in each scene and
+  their footswitches and pedals.
 - `match_loudness` brings scenes to the loudness you ask for, with the output level of
   their amps.
 

@@ -100,7 +100,7 @@ fn every_tool_gives_all_four_hints() {
     let mut client = Client::new("tools");
     let tools = client.request("tools/list", json!({}))["tools"].clone();
     let tools = tools.as_array().unwrap();
-    assert_eq!(tools.len(), 45);
+    assert_eq!(tools.len(), 46);
     let reference = include_str!("../../../docs/tools.md");
     let mut idempotent = Vec::new();
     for tool in tools {
@@ -352,6 +352,76 @@ fn a_round_of_changes_is_undone() {
     assert!(refused.unwrap_err().contains("Import the file"));
     let listed = client.json("list_backups", json!({}));
     assert_eq!(listed["snapshots"], json!([file]));
+}
+
+#[test]
+fn blocks_are_copied_from_another_preset() {
+    let mut client = Client::new("copy");
+    client.call("load_preset", json!({ "slot": 2 })).unwrap();
+    client
+        .call("create_scene", json!({ "name": "Lead" }))
+        .unwrap();
+    client
+        .call("create_scene", json!({ "name": "Other" }))
+        .unwrap();
+    client
+        .call("load_scene", json!({ "scene": "base" }))
+        .unwrap();
+
+    // The amp plays in the Lead scene of slot 1 and nowhere else.
+    let copied = client.json(
+        "copy_blocks",
+        json!({ "from": { "slot": 1 }, "blocks": ["ACD_TwinReverb65NoFx"], "before": "cab1" }),
+    );
+    let amp = copied["copied"][0]["to"].clone();
+    assert_eq!(copied["scene"], "base");
+    let block = |client: &mut Client, scene: &str, block: &Value| {
+        client
+            .call("load_scene", json!({ "scene": scene }))
+            .unwrap();
+        let preset = client.json("get_preset", json!({}));
+        let blocks = preset["blocks"].as_array().unwrap().clone();
+        blocks.into_iter().find(|b| b["block"] == *block).unwrap()
+    };
+    let level = |block: &Value| block["parameters"]["outputLevel"].as_f64().unwrap();
+    let lead = block(&mut client, "Lead", &amp);
+    assert_eq!(lead["parameters"]["bypass"], false);
+    assert!((level(&lead) - 0.45).abs() < 1e-6);
+    assert_eq!(
+        block(&mut client, "Other", &amp)["parameters"]["bypass"],
+        true
+    );
+    assert_eq!(
+        block(&mut client, "base", &amp)["parameters"]["bypass"],
+        true
+    );
+
+    // The wah's footswitch is free here, and that of the reverb is not. There is a wah already.
+    let copied = client.json(
+        "copy_blocks",
+        json!({
+            "from": { "slot": 1 },
+            "blocks": ["ACD_TMSpring63", "ACD_CryBabyQ535"],
+            "scene": "Lead",
+            "only_in_scenes": ["Other"],
+        }),
+    );
+    let spring = copied["copied"][0]["to"].clone();
+    assert_eq!(copied["copied"][1]["to"], "G1/ACD_CryBabyQ535_1");
+    assert_eq!(copied["assigned"][0], "footswitch 8 on page 1");
+    assert_eq!(copied["left_out"][0]["what"], "footswitch 4 on page 1");
+    let other = block(&mut client, "Other", &spring);
+    assert_eq!(other["parameters"]["bypass"], false);
+    assert!((other["parameters"]["mix"].as_f64().unwrap() - 0.55).abs() < 1e-6);
+    assert_eq!(
+        block(&mut client, "Lead", &spring)["parameters"]["bypass"],
+        true
+    );
+    let preset = client.json("get_preset", json!({}));
+    assert!(preset["assignments_without_a_block"].is_null(), "{preset}");
+
+    let in_scene = json!({ "from": { "slot": 1 }, "blocks": ["ACD_Boost"] });
+    assert!(client.call("copy_blocks", in_scene).is_err());
 }
 
 #[test]

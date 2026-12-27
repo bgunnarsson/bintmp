@@ -13,7 +13,7 @@ use bintmp_core::{
     catalog,
     commands::{self, Area, Guard},
     compare::compare,
-    device::{Function, Guitar, Limit, Look, Loudness, Pedal, Range, Switch, Unit, is_empty},
+    device::{Copy, Function, Guitar, Limit, Look, Loudness, Pedal, Range, Switch, Unit, is_empty},
     guitars::Guitars,
     message::{BASE_SCENE, Bank},
     midi,
@@ -219,6 +219,21 @@ struct AddBlock {
     group: String,
     /// The address of the block to put it in front of. Leave out to put it last in the group.
     before: Option<String>,
+}
+
+#[derive(Deserialize, schemars::JsonSchema)]
+struct CopyBlocks {
+    from: Source,
+    /// Their addresses in the other preset, in signal order, like "G1/ACD_TubeScreamer". compare_presets and an export show what it has.
+    blocks: Vec<String>,
+    /// Take the settings from this scene of the other preset. Leave out for those of its base scene, and for those of a scene where both presets have one of the same name.
+    scene: Option<String>,
+    /// The signal path to put them in. Leave out for the one they come from.
+    group: Option<String>,
+    /// The address of the block to put them in front of. Leave out to put them last.
+    before: Option<String>,
+    /// The scenes of the preset playing now that have them on, like ["Lead"], or "base". Leave out to have them on where they were.
+    only_in_scenes: Option<Vec<String>>,
 }
 
 #[derive(Deserialize, schemars::JsonSchema)]
@@ -1201,6 +1216,63 @@ impl Server {
     ) -> Reply {
         self.run(move |unit| answer(unit, |unit| unit.insert(&group, before.as_deref(), &model)))
             .await
+    }
+
+    #[tool(
+        description = "Copy blocks into the preset playing now from another preset, stored or in a file, with their settings, scene by scene, and the footswitches and pedals that use only them. Only in the base scene. Not saved. A footswitch that is taken here is left alone, and left_out says so.",
+        annotations(
+            title = "Copy blocks",
+            read_only_hint = false,
+            destructive_hint = false,
+            idempotent_hint = false,
+            open_world_hint = false
+        )
+    )]
+    async fn copy_blocks(
+        &self,
+        Parameters(CopyBlocks {
+            from,
+            blocks,
+            scene,
+            group,
+            before,
+            only_in_scenes,
+        }): Parameters<CopyBlocks>,
+    ) -> Reply {
+        self.run(move |unit| {
+            let from = from.read(unit)?;
+            let playing = unit.playing()?;
+            let only_in = only_in_scenes.map(|scenes| {
+                let found = scenes.iter().map(|scene| find_scene(&playing, scene));
+                found.collect::<Result<Vec<_>, _>>()
+            });
+            let copy = Copy {
+                blocks,
+                scene: scene.map(|scene| find_scene(&from, &scene)).transpose()?,
+                group,
+                before,
+                only_in: only_in.transpose()?,
+            };
+            let copied = unit.copy_blocks(&from, &copy)?;
+            let mut answer = changes(&playing, &copied.preset);
+            answer["copied"] = copied
+                .blocks
+                .iter()
+                .map(|(from, to)| json!({ "from": from, "to": to }))
+                .collect();
+            if !copied.assigned.is_empty() {
+                answer["assigned"] = json!(copied.assigned);
+            }
+            if !copied.left.is_empty() {
+                answer["left_out"] = copied
+                    .left
+                    .iter()
+                    .map(|(what, why)| json!({ "what": what, "why": why }))
+                    .collect();
+            }
+            Ok(answer.to_string())
+        })
+        .await
     }
 
     #[tool(
