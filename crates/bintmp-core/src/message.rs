@@ -43,6 +43,15 @@ impl Bank {
     }
 }
 
+/// The song a preset was loaded from. Everything counts from 1, and 0 is none.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct SongPlace {
+    pub song: u32,
+    pub setlist: u32,
+    /// The song's place in the setlist.
+    pub place: u32,
+}
+
 /// The tab a preset is loaded on when a song plays it.
 const SONGS: u64 = 5;
 
@@ -319,6 +328,7 @@ pub enum Event {
     PresetLoaded {
         bank: Option<Bank>,
         slot: u32,
+        song: Option<SongPlace>,
     },
     PresetInfo {
         name: String,
@@ -386,6 +396,11 @@ impl Event {
                     tab => Bank::from_wire(tab),
                 },
                 slot: fields.uint(6) as u32,
+                song: (fields.uint(4) != 0).then(|| SongPlace {
+                    song: fields.uint(4) as u32,
+                    setlist: fields.uint(2) as u32,
+                    place: fields.uint(3) as u32,
+                }),
             },
             22 => Event::PresetInfo {
                 name: fields.string(1).unwrap_or_default(),
@@ -456,7 +471,12 @@ mod tests {
             Event::decode(&message(PRESET, 11, loaded)),
             Some(Event::PresetLoaded {
                 bank: Some(Bank::User),
-                slot: 20
+                slot: 20,
+                song: Some(SongPlace {
+                    song: 2,
+                    setlist: 0,
+                    place: 0
+                }),
             })
         );
     }

@@ -777,6 +777,10 @@ fn songs_and_setlists_are_made_played_and_removed() {
     assert!(rig.run(|u| u.load_song(1, 2, false)).is_err());
     let playing = rig.run(|u| u.load_song(1, 1, false)).unwrap();
     assert_eq!(playing.name(), "E2E Pedalboard");
+    let song = |rig: &Rig| rig.run(|u| Ok(u.state()?.song.map(|s| s.song))).unwrap();
+    assert_eq!(song(&rig), Some(1));
+    rig.run(|u| u.load(user(2), false)).unwrap();
+    assert_eq!(song(&rig), None);
 
     let mut broken = rig.simulator.stored(2).unwrap().json().clone();
     broken.as_object_mut().unwrap().remove("exp");

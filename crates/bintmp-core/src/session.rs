@@ -9,7 +9,7 @@ use serde_json::{Map, Value};
 
 use crate::{
     Error, Result,
-    message::{self, Bank, Event},
+    message::{self, Bank, Event, SongPlace},
     protocol,
     transport::Transport,
     wire::{Reassembler, frame},
@@ -35,6 +35,10 @@ pub struct State {
     pub user: Option<Vec<String>>,
     pub factory: Option<Vec<String>>,
     pub loaded: Option<Location>,
+    /// The song it was loaded from, if it was.
+    pub song: Option<SongPlace>,
+    /// How many presets and scenes have loaded, on the unit itself too.
+    pub loads: u64,
     pub name: String,
     pub dirty: Option<bool>,
     /// The last edit or load the unit refused, by its code.
@@ -215,8 +219,11 @@ impl Session {
             Event::Firmware(version) => state.firmware = Some(version.clone()),
             Event::PresetList(Bank::User, names) => state.user = Some(names.clone()),
             Event::PresetList(Bank::Factory, names) => state.factory = Some(names.clone()),
-            Event::PresetLoaded { bank, slot } => {
+            Event::SceneLoaded(_) => state.loads += 1,
+            Event::PresetLoaded { bank, slot, song } => {
                 state.loaded = bank.map(|bank| Location { bank, slot: *slot });
+                state.song = *song;
+                state.loads += 1;
             }
             Event::PresetInfo { name, dirty } => {
                 state.name.clone_from(name);

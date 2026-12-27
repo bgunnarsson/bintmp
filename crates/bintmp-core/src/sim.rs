@@ -52,6 +52,8 @@ struct Unit {
     /// The loaded preset with its unsaved edits, as a save would store it.
     working: Value,
     loaded: (u64, u64),
+    /// The song it was loaded from, or 0.
+    song: u64,
     dirty: bool,
     general: general::General,
     crashed: bool,
@@ -67,6 +69,7 @@ impl Default for Simulator {
             factory: presets,
             user,
             loaded: (1, 1),
+            song: 0,
             dirty: false,
             general: general::General::default(),
             crashed: false,
@@ -293,7 +296,10 @@ impl Unit {
                 Some(vec![message(PRESET, 9, fields)])
             }
             // A song plays a user preset.
-            10 => self.load((if f.uint(1) == 5 { 1 } else { f.uint(1) }, f.uint(6))),
+            10 => {
+                self.song = f.uint(4);
+                self.load((if f.uint(1) == 5 { 1 } else { f.uint(1) }, f.uint(6)))
+            }
             12 => {
                 let whole = f.iter().find_map(|(field, v)| match v {
                     crate::wire::Value::Uint(v) if field == 4 => Some(v as i32),
@@ -659,7 +665,8 @@ impl Unit {
 
     fn location(&self) -> Vec<u8> {
         let (tab, slot) = self.loaded;
-        message(PRESET, 11, Message::new().uint(1, tab).uint(6, slot))
+        let fields = Message::new().uint(1, tab).uint(4, self.song);
+        message(PRESET, 11, fields.uint(6, slot))
     }
 }
 
