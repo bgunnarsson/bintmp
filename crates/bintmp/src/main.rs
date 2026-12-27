@@ -1,7 +1,9 @@
 //! `bintmp` serves the Tone Master Pro over MCP on stdin and stdout.
 
 mod check;
+mod notes;
 mod server;
+mod sheet;
 
 use anyhow::{Context, bail};
 use bintmp_core::{Device, audio::UsbAudio, message::Bank, sim::Simulator, transport::Usb};

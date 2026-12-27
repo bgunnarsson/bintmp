@@ -1,0 +1,36 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>{{title}}</title>
+<style>
+  @page { margin: 12mm; }
+  * { box-sizing: border-box; margin: 0; }
+  body { max-width: 190mm; margin: 0 auto; padding: 6mm 4mm; color: #000; background: #fff; font: 9.5pt/1.3 "Helvetica Neue", Helvetica, Arial, sans-serif; }
+  h1 { padding-bottom: 2mm; border-bottom: 1.2mm solid #000; font-size: 20pt; line-height: 1.1; }
+  section { padding: 2.6mm 0; border-bottom: .3mm solid #000; break-inside: avoid; }
+  h2, h3 { display: flex; align-items: baseline; gap: 2.5mm; font-size: 15pt; line-height: 1.15; }
+  h3 { padding-left: 9.5mm; font-size: 10.5pt; }
+  h2 b { flex: none; min-width: 7mm; font-variant-numeric: tabular-nums; font-weight: 400; }
+  h2 span { margin-left: auto; font-size: 10.5pt; font-weight: 400; }
+  h2 i, h3 i { font-size: 9.5pt; font-style: normal; font-weight: 400; }
+  .notes { padding-left: 9.5mm; }
+  article { display: grid; grid-template-columns: minmax(0, 1fr) 104mm; gap: 5mm; padding-top: 1.2mm; }
+  .what p { padding-left: 9.5mm; }
+  .gear { font-size: 11.5pt; font-weight: 700; }
+  ol { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: .6mm; padding: 0; list-style: none; }
+  ol + ol { margin-top: 1.4mm; padding-left: 5mm; position: relative; }
+  ol[data-page]::before { content: "Page " attr(data-page); position: absolute; left: 0; bottom: 0; writing-mode: vertical-rl; rotate: 180deg; font-size: 7pt; }
+  li { min-height: 6mm; padding: .7mm 1.2mm; border: .2mm solid #999; font-size: 8pt; line-height: 1.15; overflow-wrap: anywhere; }
+  li b { margin-right: 1mm; font-size: 6.5pt; font-weight: 400; }
+  li.scene { border: .5mm solid #000; font-weight: 700; }
+  @media (max-width: 640px) { article { grid-template-columns: 1fr; } }
+  @media print { body { max-width: none; padding: 0; } }
+</style>
+</head>
+<body>
+<h1>{{title}}</h1>
+{{body}}
+</body>
+</html>

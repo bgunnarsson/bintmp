@@ -100,7 +100,7 @@ fn every_tool_gives_all_four_hints() {
     let mut client = Client::new("tools");
     let tools = client.request("tools/list", json!({}))["tools"].clone();
     let tools = tools.as_array().unwrap();
-    assert_eq!(tools.len(), 46);
+    assert_eq!(tools.len(), 48);
     let reference = include_str!("../../../docs/tools.md");
     let mut idempotent = Vec::new();
     for tool in tools {
@@ -144,6 +144,7 @@ fn every_tool_gives_all_four_hints() {
             "rename_preset",
             "rename_scene",
             "restore_snapshot",
+            "save_preset_notes",
             "set_parameters",
             "set_preset_level",
             "set_tempo",
@@ -422,6 +423,59 @@ fn blocks_are_copied_from_another_preset() {
 
     let in_scene = json!({ "from": { "slot": 1 }, "blocks": ["ACD_Boost"] });
     assert!(client.call("copy_blocks", in_scene).is_err());
+}
+
+#[test]
+fn a_setlist_is_written_as_a_sheet() {
+    let mut client = Client::new("sheet");
+    let mut send = |name: &str, values: Value| {
+        let sent = json!({ "command": name, "fields": values });
+        client.call("send_command", sent).unwrap();
+    };
+    send("addSong", json!({ "songName": "Slow & Low" }));
+    let preset = json!({
+        "songSlot": 1, "songPresetSlot": 1, "userPresetSlot": 1, "footswitchLabel": "Verse",
+        "footswitchColor": 9, "footswitchColorInactive": 0, "presetSceneSlot": 1,
+    });
+    send("assignSongPreset", preset);
+    send("addSetlist", json!({ "setlistName": "Friday" }));
+    send("addSetlistSong", json!({ "setlistSlot": 1, "songSlot": 1 }));
+
+    let path = client.home.join("friday.html");
+    let ask = json!({ "path": path, "setlist": "friday" });
+    let note = json!({ "preset": "E2E Rig", "tuning": "Drop D", "guitar": "V" });
+    client
+        .call("save_preset_notes", json!({ "notes": [note] }))
+        .unwrap();
+    let cleared = json!({ "preset": "E2E Rig", "guitar": "" });
+    let notes = client.json("save_preset_notes", json!({ "notes": [cleared] }));
+    assert_eq!(notes["notes"], json!({ "E2E Rig": { "tuning": "Drop D" } }));
+
+    let written = client.json("gig_sheet", ask.clone());
+    assert_eq!(
+        (&written["entries"], &written["without_notes"]),
+        (&json!(1), &json!([]))
+    );
+    let page = fs::read_to_string(&path).unwrap();
+    for text in [
+        "Slow &amp; Low",
+        "Verse",
+        "Starts in Lead",
+        "Drop D",
+        "CEILING",
+    ] {
+        assert!(page.contains(text), "{text}");
+    }
+    assert!(
+        client.call("gig_sheet", ask).is_err(),
+        "it would write over a file"
+    );
+
+    let missing = json!({ "path": client.home.join("x.html"), "setlist": "Monday" });
+    let refused = client.call("gig_sheet", missing).unwrap_err();
+    assert!(refused.contains("Friday"), "{refused}");
+    let all = client.json("gig_sheet", json!({ "path": client.home.join("all.html") }));
+    assert!(all["entries"].as_u64().unwrap() > 1);
 }
 
 #[test]

@@ -1,6 +1,6 @@
 # Tools
 
-The 46 tools bintmp serves, as an MCP client sees them. You do not call these
+The 48 tools bintmp serves, as an MCP client sees them. You do not call these
 yourself: you say what you want, and the client picks. This is for knowing what
 it can do, and for reading what it did.
 
@@ -16,6 +16,8 @@ once.
 | `list_presets` | The presets in a bank, with their slots, and the first empty slot | `bank` (`user` or `factory`), `query` |
 | `get_preset` | A preset's blocks in signal order, every setting, its scenes, footswitches, expression, level, tempo and processing | `slot`, or none for the one playing; `raw` for the unit's own JSON |
 | `check_presets` | Look for mistakes in stored presets, without loading them | `slots`, or none for all |
+| `save_preset_notes` | Note the guitar, tuning and pickup a preset is for | `notes`: `preset`, `guitar`, `tuning`, `pickups`, `note` |
+| `gig_sheet` | Write a page to print, with the presets and footswitches of a setlist | `path`, and `setlist` or none for every preset |
 | `list_models` | Amps, cabinets, pedals and effects, by name, the gear they are modelled on, category or type | `query` |
 | `compare_presets` | What differs between two presets, scene by scene | `first` and `second`: `playing`, a `slot` or a `file` |
 | `list_backups` | The backups and snapshots bintmp has kept, newest first | |
@@ -38,6 +40,10 @@ also uses blocks that were not copied, and says which.
 - scenes that no footswitch loads, or that sound the same as the base scene
 - a footswitch that loads the base scene
 - more blocks than the unit has processing for
+
+Notes are kept by the preset's name in `~/.local/share/bintmp/notes.json`, so they stay
+with a preset that moves to another slot, and not with one that is renamed. `gig_sheet`
+writes one HTML file that needs nothing else. Open it in a browser to print it.
 
 An edit, and a change of scene, answers with what is no longer as it was: new blocks
 with their settings, settings that differ, and the footswitches and pedals that changed.

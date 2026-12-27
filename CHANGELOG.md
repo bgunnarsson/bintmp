@@ -18,6 +18,8 @@ how a tool is called.
   presets, whether they play, are stored or are files.
 - `copy_blocks` copies blocks from another preset, with their settings in each scene and
   their footswitches and pedals.
+- `gig_sheet` writes a page to print for a setlist, with the presets of each song and what
+  the footswitches do. `save_preset_notes` adds the guitar, tuning and pickup.
 - `match_loudness` brings scenes to the loudness you ask for, with the output level of
   their amps.
 

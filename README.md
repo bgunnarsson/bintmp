@@ -115,7 +115,7 @@ No unit at hand? [Try it with a simulated one](docs/clients.md#without-a-unit).
 | Scenes | create, copy, rename, move, delete, switch, change a block in one scene |
 | Sound of a preset | output level, loudness of each scene with your own guitar, matching scenes, tempo, routing, FX loops, amp control |
 | Footswitches and pedals | assign scenes, blocks, settings, the looper and MIDI, with labels and colors |
-| Songs and setlists | make, fill, order, load, remove |
+| Songs and setlists | make, fill, order, load, remove, print a sheet for the gig |
 | The unit | global settings, mixer, global EQ, tuner, looper, saved blocks, favorites, backups to the SD card |
 | Controls, over MIDI | footswitches, tuner, tap tempo, looper, master volume, expression, next and previous song |
 

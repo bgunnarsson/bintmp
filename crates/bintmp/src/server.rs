@@ -2,11 +2,16 @@
 
 use std::{
     fs,
+    io::Write,
     path::{Path, PathBuf},
     sync::Arc,
 };
 
-use crate::check::check;
+use crate::{
+    check::check,
+    notes::{self, Note},
+    sheet,
+};
 use bintmp_core::{
     Device, Error,
     audio::RATE,
@@ -52,6 +57,7 @@ pub struct Folders {
     pub backups: PathBuf,
     pub guitars: PathBuf,
     pub snapshots: PathBuf,
+    pub notes: PathBuf,
 }
 
 impl Folders {
@@ -63,6 +69,7 @@ impl Folders {
             backups: folder("backups"),
             guitars: folder("guitars"),
             snapshots: folder("snapshots"),
+            notes: folder("notes.json"),
         }
     }
 }
@@ -123,6 +130,28 @@ struct GetPreset {
 struct CheckPresets {
     /// User slots to check. Leave out for every preset in the user bank.
     slots: Option<Vec<u32>>,
+}
+
+#[derive(Deserialize, schemars::JsonSchema)]
+struct SavePresetNotes {
+    /// Leave empty to only read what is noted.
+    notes: Vec<PresetNote>,
+}
+
+#[derive(Deserialize, schemars::JsonSchema)]
+struct PresetNote {
+    /// The preset's name, as the unit has it.
+    preset: String,
+    #[serde(flatten)]
+    note: Note,
+}
+
+#[derive(Deserialize, schemars::JsonSchema)]
+struct GigSheet {
+    /// The full path of the file to write, ending in .html. A file that is there already is not written over.
+    path: PathBuf,
+    /// The setlist's name or its number from 1. Leave out for a sheet of every user preset.
+    setlist: Option<String>,
 }
 
 #[derive(Deserialize, schemars::JsonSchema)]
@@ -996,6 +1025,70 @@ impl Server {
                 }
             }
             Ok(json!({ "presets": found, "nothing_found": fine }).to_string())
+        })
+        .await
+    }
+
+    #[tool(
+        description = "Note which guitar, tuning and pickup a preset is for, and anything else to remember on stage, for gig_sheet. Kept on this computer by the preset's name, and not on the unit. A field that is left out stays as it was, and an empty one is cleared. Answers with all notes.",
+        annotations(
+            title = "Save preset notes",
+            read_only_hint = false,
+            destructive_hint = false,
+            idempotent_hint = true,
+            open_world_hint = false
+        )
+    )]
+    async fn save_preset_notes(
+        &self,
+        Parameters(SavePresetNotes { notes }): Parameters<SavePresetNotes>,
+    ) -> Reply {
+        let new = notes.into_iter().map(|n| (n.preset, n.note)).collect();
+        let notes = notes::save(&self.folders.notes, new).map_err(|e| e.to_string())?;
+        Ok(json!({ "notes": notes }).to_string())
+    }
+
+    #[tool(
+        description = "Write a page to print for a gig: each song of a setlist with its presets, what every footswitch does, how far the unit shifts the pitch, and the guitar, tuning and pickup from save_preset_notes. Presets without notes are listed in the answer, so ask about those. Loads nothing.",
+        annotations(
+            title = "Write a gig sheet",
+            read_only_hint = false,
+            destructive_hint = false,
+            idempotent_hint = false,
+            open_world_hint = false
+        )
+    )]
+    async fn gig_sheet(
+        &self,
+        Parameters(GigSheet { path, setlist }): Parameters<GigSheet>,
+    ) -> Reply {
+        let path = absolute(path)?;
+        if path.extension().is_none_or(|e| e != "html") {
+            return Err("The file's name has to end in .html.".into());
+        }
+        let notes = notes::read(&self.folders.notes).map_err(|e| e.to_string())?;
+        self.run(move |unit| {
+            let (title, entries) = match setlist {
+                Some(wanted) => {
+                    let (at, name) = sheet::find_setlist(unit, &wanted)?;
+                    (name, sheet::of_setlist(unit, at, &notes)?)
+                }
+                None => ("Presets".into(), sheet::of_presets(unit, &notes)?),
+            };
+            if entries.is_empty() {
+                return Err(Error::Invalid(format!("{title} has nothing in it.")));
+            }
+            let mut file = fs::File::create_new(&path)?;
+            file.write_all(sheet::page(&title, &entries).as_bytes())?;
+            let parts = entries.iter().flat_map(|entry| &entry.parts);
+            let mut bare: Vec<_> = parts
+                .filter(|part| part.note == Note::default())
+                .map(|part| part.preset.name())
+                .collect();
+            bare.sort_unstable();
+            bare.dedup();
+            let count = entries.len();
+            Ok(json!({ "file": path, "entries": count, "without_notes": bare }).to_string())
         })
         .await
     }
