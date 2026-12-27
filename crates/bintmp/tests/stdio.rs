@@ -100,7 +100,7 @@ fn every_tool_gives_all_four_hints() {
     let mut client = Client::new("tools");
     let tools = client.request("tools/list", json!({}))["tools"].clone();
     let tools = tools.as_array().unwrap();
-    assert_eq!(tools.len(), 42);
+    assert_eq!(tools.len(), 45);
     let reference = include_str!("../../../docs/tools.md");
     let mut idempotent = Vec::new();
     for tool in tools {
@@ -130,6 +130,7 @@ fn every_tool_gives_all_four_hints() {
         idempotent,
         [
             "check_presets",
+            "compare_presets",
             "edit_block_in_scene",
             "find_commands",
             "get_preset",
@@ -142,6 +143,7 @@ fn every_tool_gives_all_four_hints() {
             "release",
             "rename_preset",
             "rename_scene",
+            "restore_snapshot",
             "set_parameters",
             "set_preset_level",
             "set_tempo",
@@ -279,6 +281,77 @@ fn scenes_are_compared_by_loudness() {
     let all = client.json("measure_loudness", json!({ "pickups": "humbucker" }));
     assert_eq!(all["loudness"].as_array().unwrap().len(), 5);
     assert_eq!(all["loudness"][0]["scene"], "base");
+}
+
+#[test]
+fn a_round_of_changes_is_undone() {
+    let mut client = Client::new("snapshot");
+    client
+        .call("load_scene", json!({ "scene": "Lead" }))
+        .unwrap();
+    let taken = client.json("take_snapshot", json!({ "label": "before" }));
+    assert_eq!(client.json("status", json!({}))["unsaved_edits"], true);
+    assert_eq!(client.json("get_preset", json!({}))["scene"], "Lead");
+    let file = taken["snapshot"].clone();
+
+    client
+        .call("load_scene", json!({ "scene": "base" }))
+        .unwrap();
+    for (tool, arguments) in [
+        (
+            "add_block",
+            json!({ "model": "ACD_KlonCentaur", "group": "G1", "before": "G1/ACD_JC120" }),
+        ),
+        ("create_scene", json!({ "name": "Extra" })),
+        (
+            "set_parameters",
+            json!({ "changes": [
+                { "block": "ACD_JC120", "parameter": "treb", "value": 0.9 },
+                { "block": "ACD_JC120", "parameter": "bright", "value": true },
+            ] }),
+        ),
+        ("set_tempo", json!({ "bpm": 99 })),
+        ("rename_preset", json!({ "name": "Other" })),
+        ("clear_footswitch", json!({ "footswitch": 2 })),
+        ("load_scene", json!({ "scene": "Rhythm" })),
+        ("edit_block_in_scene", json!({ "block": "ACD_JC120" })),
+        (
+            "set_parameters",
+            json!({ "changes": [
+                { "block": "ACD_JC120", "parameter": "gain", "value": 0.9 },
+            ] }),
+        ),
+    ] {
+        client.call(tool, arguments).unwrap();
+    }
+
+    let compared = json!({ "first": { "file": file }, "second": "playing" });
+    let different = client.json("compare_presets", compared.clone())["different"].clone();
+    assert_eq!(different["name"]["second"], "Other");
+    assert_eq!(
+        different["blocks_only_in_second"],
+        json!(["G1/ACD_KlonCentaur"])
+    );
+    assert!(
+        different["settings_in_scenes"]["Rhythm"].is_array(),
+        "{different}"
+    );
+    assert!(different["footswitch_2_page_1"].is_object());
+
+    let restored = client.json("restore_snapshot", json!({ "path": file }));
+    assert!(
+        restored["still_different_from_the_file"].is_null(),
+        "{restored}"
+    );
+    let different = client.json("compare_presets", compared)["different"].clone();
+    assert_eq!(different, json!({}));
+
+    let model = json!({ "block": "ACD_TubeScreamer", "model": "ACD_KlonCentaur" });
+    client.call("replace_block", model).unwrap();
+    let refused = client.call("restore_snapshot", json!({ "path": file }));
+    assert!(refused.unwrap_err().contains("Import the file"));
+    let listed = client.json("list_backups", json!({}));
+    assert_eq!(listed["snapshots"], json!([file]));
 }
 
 #[test]

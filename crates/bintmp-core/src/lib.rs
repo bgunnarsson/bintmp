@@ -4,6 +4,7 @@
 pub mod audio;
 pub mod catalog;
 pub mod commands;
+pub mod compare;
 pub mod device;
 pub mod error;
 pub mod guitars;

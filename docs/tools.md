@@ -1,6 +1,6 @@
 # Tools
 
-The 42 tools bintmp serves, as an MCP client sees them. You do not call these
+The 45 tools bintmp serves, as an MCP client sees them. You do not call these
 yourself: you say what you want, and the client picks. This is for knowing what
 it can do, and for reading what it did.
 
@@ -17,7 +17,8 @@ once.
 | `get_preset` | A preset's blocks in signal order, every setting, its scenes, footswitches, expression, level, tempo and processing | `slot`, or none for the one playing; `raw` for the unit's own JSON |
 | `check_presets` | Look for mistakes in stored presets, without loading them | `slots`, or none for all |
 | `list_models` | Amps, cabinets, pedals and effects, by name, the gear they are modelled on, category or type | `query` |
-| `list_backups` | The backups bintmp has kept, newest first | |
+| `compare_presets` | What differs between two presets, scene by scene | `first` and `second`: `playing`, a `slot` or a `file` |
+| `list_backups` | The backups and snapshots bintmp has kept, newest first | |
 | `measure_loudness` | How loud each scene of the preset playing now is, by playing a recorded guitar through it over USB | `scenes`, or none for all; `slots` for stored presets; `guitar`, or `pickups` (`single_coil` or `humbucker`); `quieter_db` |
 | `record_guitar` | Record your guitar before the preset, to measure with it | `name`, `seconds`, `replace` |
 | `list_guitars` | The guitars you have recorded | |
@@ -67,6 +68,7 @@ All of these are unsaved.
 | `match_loudness` | Bring scenes to a loudness with their amps' output level, measuring until they are there | `targets`: `scene`, `lufs`; `guitar`, `pickups`, `quieter_db` |
 | `set_tempo` | Set the tempo that delays and modulation follow | `bpm`, 20 to 300 |
 | `rename_preset` | Rename the preset | `name` |
+| `restore_snapshot` | Turn the preset back into a snapshot, a backup or an export of it | `path` |
 
 Blocks are added, replaced, moved and removed in the base scene only, and so is
 the routing.
@@ -116,9 +118,15 @@ follows the base scene. bintmp refuses to change one from inside the scene until
 | `save_preset` | Store what is playing in a user slot, and keep a backup of what was there | `slot`, `replaces` |
 | `clear_preset` | Empty a user slot, and keep a backup | `slot`, `name` |
 | `export_preset` | Write a stored preset to a new `.preset` file. Never overwrites one | `slot`, `path` |
+| `take_snapshot` | Keep the preset playing now in a file, unsaved edits and all, to go back to | `label` |
 | `import_preset` | Store a `.preset` file in the first empty user slot | `path` |
 | `move_preset` | Move a preset to another user slot. Those between shift by one | `slot`, `name`, `to` |
 | `load_song` | Load a preset from a song, which makes the song the current one | `song`, `position`, `discard_edits` |
+
+Snapshots are `.preset` files in `~/.local/share/bintmp/snapshots`. `restore_snapshot`
+puts back settings, scenes, footswitches and pedals, and takes out blocks and scenes that
+were added since. It cannot put back a block or a scene that was removed, replaced or
+moved. It then changes nothing, and the file can be imported as a preset of its own.
 
 `replaces` and `name` are the name of the preset in the slot. When it is not
 what the slot holds, nothing is written. The preset that is loaded cannot be

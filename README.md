@@ -110,7 +110,7 @@ No unit at hand? [Try it with a simulated one](docs/clients.md#without-a-unit).
 
 | Area | What you can ask for |
 | --- | --- |
-| Presets | list, load, read, rename, save, clear, export, import, check for mistakes |
+| Presets | list, load, read, rename, save, clear, export, import, compare, check for mistakes, go back to a snapshot |
 | Blocks | add, replace, move, remove, bypass, change any setting, use saved ones |
 | Scenes | create, copy, rename, move, delete, switch, change a block in one scene |
 | Sound of a preset | output level, loudness of each scene with your own guitar, matching scenes, tempo, routing, FX loops, amp control |

@@ -2,6 +2,7 @@
 
 use bintmp_core::{
     catalog,
+    compare::is_reading,
     device::Switch,
     message::BASE_SCENE,
     preset::{Block, Preset, same},
@@ -198,8 +199,7 @@ fn alike(a: &[Block], b: &[Block]) -> bool {
         let off = |block: &Block| block.parameters.get("bypass") == Some(&json!(true));
         off(a) && off(b)
             || settings.all(|(name, value)| {
-                name.starts_with("display")
-                    || b.parameters.get(name).is_some_and(|b| same(value, b))
+                is_reading(name) || b.parameters.get(name).is_some_and(|b| same(value, b))
             })
     })
 }

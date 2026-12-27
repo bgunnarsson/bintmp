@@ -35,6 +35,7 @@ Linux and Windows, and [not on a Mac](docs/ci.md).
 | `message.rs` | The messages sent and the events that come back |
 | `session.rs` | One conversation with the unit, kept alive with heartbeats |
 | `preset.rs` | What a preset holds |
+| `compare.rs` | What differs between two presets |
 | `catalog.rs` | The models, their processing costs, and whether a block fits |
 | `device.rs` | Every operation, with its checks before and after |
 | `sim.rs` | The simulated unit |

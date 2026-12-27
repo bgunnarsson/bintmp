@@ -70,13 +70,18 @@ impl Preset {
             .map_err(|e| Error::Invalid(format!("That is not a preset: {e}.")))
     }
 
-    /// Read a file: a `.preset` export, or its JSON.
-    pub fn from_file(bytes: &[u8]) -> Result<Self> {
-        let preset = if bytes.trim_ascii_start().starts_with(b"{") {
-            Self::parse(bytes)?
+    /// Read a file to look at: a `.preset` export, or its JSON.
+    pub fn read_file(bytes: &[u8]) -> Result<Self> {
+        if bytes.trim_ascii_start().starts_with(b"{") {
+            Self::parse(bytes)
         } else {
-            Self::parse(&crate::wire::xor_preset(bytes))?
-        };
+            Self::parse(&crate::wire::xor_preset(bytes))
+        }
+    }
+
+    /// Read a file to give to the unit, which has to hold all that it looks for.
+    pub fn from_file(bytes: &[u8]) -> Result<Self> {
+        let preset = Self::read_file(bytes)?;
         let missing = |at: &Value, keys: &[&'static str]| -> Vec<&'static str> {
             keys.iter()
                 .copied()

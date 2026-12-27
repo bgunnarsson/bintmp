@@ -12,6 +12,7 @@ use bintmp_core::{
     audio::RATE,
     catalog,
     commands::{self, Area, Guard},
+    compare::compare,
     device::{Function, Guitar, Limit, Look, Loudness, Pedal, Range, Switch, Unit, is_empty},
     guitars::Guitars,
     message::{BASE_SCENE, Bank},
@@ -34,6 +35,7 @@ Edits are live: they are heard at once and stay unsaved until save_preset. \
 Call get_preset before editing, to learn the block addresses and what their settings are now. \
 An edit answers with what it changed, and not with the rest of the preset. \
 Work in small steps and say what changed, so the user can listen. \
+Before a round of changes the user may want undone, take_snapshot keeps the preset as it is. \
 Raise levels gently, because the unit may be driving loud speakers. \
 Songs, setlists, the order of presets and the unit's settings are the exception: those are stored at once. \
 Ask the user before save_preset, clear_preset, import_preset or move_preset, before send_command removes or restores anything, and before discarding unsaved edits, unless they just asked for exactly that. \
@@ -49,6 +51,7 @@ type Reply = Result<String, String>;
 pub struct Folders {
     pub backups: PathBuf,
     pub guitars: PathBuf,
+    pub snapshots: PathBuf,
 }
 
 impl Folders {
@@ -59,6 +62,7 @@ impl Folders {
         Self {
             backups: folder("backups"),
             guitars: folder("guitars"),
+            snapshots: folder("snapshots"),
         }
     }
 }
@@ -683,6 +687,49 @@ struct ExportPreset {
 struct ImportPreset {
     /// The full path of a .preset file, a backup from list_backups, or a preset's JSON.
     path: PathBuf,
+}
+
+#[derive(Deserialize, schemars::JsonSchema)]
+struct TakeSnapshot {
+    /// A word or two to know it by, like "before more gain".
+    #[serde(default)]
+    label: String,
+}
+
+#[derive(Deserialize, schemars::JsonSchema)]
+struct PresetFile {
+    /// The full path of a snapshot, backup or export.
+    path: PathBuf,
+}
+
+#[derive(Deserialize, schemars::JsonSchema)]
+struct ComparePresets {
+    first: Source,
+    second: Source,
+}
+
+/// Where a preset is read from.
+#[derive(Deserialize, schemars::JsonSchema)]
+#[serde(rename_all = "snake_case")]
+enum Source {
+    /// The one playing now, unsaved edits included.
+    Playing,
+    /// A user slot, as it is stored.
+    Slot(u32),
+    /// The full path of a snapshot, backup or export.
+    File(PathBuf),
+}
+
+impl Source {
+    fn read(self, unit: &mut Unit) -> Result<Preset, Error> {
+        match self {
+            Source::Playing => unit.whole(),
+            Source::Slot(slot) => unit.stored(slot),
+            Source::File(path) => {
+                Preset::read_file(&fs::read(absolute(path).map_err(Error::Invalid)?)?)
+            }
+        }
+    }
 }
 
 #[derive(Deserialize, schemars::JsonSchema)]
@@ -1861,7 +1908,7 @@ impl Server {
     }
 
     #[tool(
-        description = "The backups kept when a preset was overwritten or cleared, newest first.",
+        description = "The backups kept when a preset was overwritten or cleared, and the snapshots taken with take_snapshot, newest first.",
         annotations(
             title = "List backups",
             read_only_hint = true,
@@ -1871,17 +1918,81 @@ impl Server {
         )
     )]
     async fn list_backups(&self) -> Reply {
-        let mut backups = Vec::new();
-        if self.folders.backups.exists() {
-            for entry in fs::read_dir(&self.folders.backups).map_err(|e| e.to_string())? {
-                let entry = entry.map_err(|e| e.to_string())?;
-                let changed = entry.metadata().and_then(|m| m.modified());
-                backups.push((changed.map_err(|e| e.to_string())?, entry.path()));
+        let backups = newest_first(&self.folders.backups).map_err(|e| e.to_string())?;
+        let snapshots = newest_first(&self.folders.snapshots).map_err(|e| e.to_string())?;
+        Ok(json!({ "backups": backups, "snapshots": snapshots }).to_string())
+    }
+
+    #[tool(
+        description = "Keep the preset playing now, unsaved edits and all, in a file on this computer, to go back to with restore_snapshot. Do it before a round of changes that the user may want undone. The unit's slots stay as they are. In a scene, the base scene is heard for a moment.",
+        annotations(
+            title = "Take a snapshot",
+            read_only_hint = false,
+            destructive_hint = false,
+            idempotent_hint = false,
+            open_world_hint = false
+        )
+    )]
+    async fn take_snapshot(
+        &self,
+        Parameters(TakeSnapshot { label }): Parameters<TakeSnapshot>,
+    ) -> Reply {
+        let folder = self.folders.snapshots.clone();
+        self.run(move |unit| {
+            let (preset, path) = unit.snapshot(&folder, &label)?;
+            Ok(json!({ "preset": preset.name(), "snapshot": path }).to_string())
+        })
+        .await
+    }
+
+    #[tool(
+        description = "Turn the preset playing now back into a snapshot of it, or into a backup or export: settings, scenes, footswitches, pedals, level, tempo and name. Undoes the unsaved edits made since. Not saved. Ends in the base scene. It takes out blocks and scenes added since. When some were removed, replaced or moved, it changes nothing and says to import the file instead.",
+        annotations(
+            title = "Restore a snapshot",
+            read_only_hint = false,
+            destructive_hint = true,
+            idempotent_hint = true,
+            open_world_hint = false
+        )
+    )]
+    async fn restore_snapshot(
+        &self,
+        Parameters(PresetFile { path }): Parameters<PresetFile>,
+    ) -> Reply {
+        let path = absolute(path)?;
+        self.run(move |unit| {
+            let wanted = Preset::read_file(&fs::read(&path)?)?;
+            let before = unit.whole()?;
+            let after = unit.restore_preset(&wanted)?;
+            let mut answer = json!({ "changed": compare(&before, &after) });
+            let left = compare(&wanted, &after);
+            if !left.is_empty() {
+                answer["still_different_from_the_file"] = json!(left);
             }
-        }
-        backups.sort();
-        let paths: Vec<_> = backups.iter().rev().map(|(_, path)| path).collect();
-        Ok(json!({ "backups": paths }).to_string())
+            Ok(answer.to_string())
+        })
+        .await
+    }
+
+    #[tool(
+        description = "What differs between two presets, scene by scene: the one playing now, a stored one, or a file such as a snapshot, a backup or an export. An empty answer means that they are alike.",
+        annotations(
+            title = "Compare presets",
+            read_only_hint = true,
+            destructive_hint = false,
+            idempotent_hint = true,
+            open_world_hint = false
+        )
+    )]
+    async fn compare_presets(
+        &self,
+        Parameters(ComparePresets { first, second }): Parameters<ComparePresets>,
+    ) -> Reply {
+        self.run(move |unit| {
+            let (first, second) = (first.read(unit)?, second.read(unit)?);
+            Ok(json!({ "different": compare(&first, &second) }).to_string())
+        })
+        .await
     }
 
     #[tool(
@@ -2232,6 +2343,19 @@ fn find_scene(preset: &Preset, wanted: &str) -> Result<u32, Error> {
             [&["base"], scenes.as_slice()].concat().join(", ")
         ))),
     }
+}
+
+/// The files in a folder that may not be there yet.
+fn newest_first(folder: &Path) -> Result<Vec<PathBuf>, Error> {
+    let mut files = Vec::new();
+    if folder.exists() {
+        for entry in fs::read_dir(folder)? {
+            let entry = entry?;
+            files.push((entry.metadata()?.modified()?, entry.path()));
+        }
+    }
+    files.sort();
+    Ok(files.into_iter().rev().map(|(_, path)| path).collect())
 }
 
 fn absolute(path: PathBuf) -> Result<PathBuf, String> {

@@ -31,6 +31,7 @@ mod assign;
 mod general;
 mod loudness;
 mod record;
+mod restore;
 
 pub use assign::{Function, Look, Pedal, Range, Switch};
 pub use loudness::{Guitar, Limit, Loudness, Matched, Measured};
@@ -614,6 +615,14 @@ impl Unit {
         }
     }
 
+    /// Keep the preset being played in a file, unsaved edits and all.
+    pub fn snapshot(&mut self, folder: &Path, label: &str) -> Result<(Preset, PathBuf)> {
+        let whole = self.whole()?;
+        let name = format!("{} {label}", whole.name());
+        let path = keep(folder, name.trim(), &whole)?;
+        Ok((whole, path))
+    }
+
     /// The user list from a new connection. One that has just written a slot can be
     /// given the list from before.
     fn fresh_list(&mut self) -> Result<Vec<String>> {
@@ -789,20 +798,28 @@ impl Unit {
     }
 
     fn back_up(&self, slot: u32, preset: &Preset) -> Result<PathBuf> {
-        fs::create_dir_all(&self.backups)?;
-        let name: String = preset
-            .name()
-            .chars()
-            .map(|c| if c.is_alphanumeric() { c } else { '-' })
-            .collect();
-        let time = SystemTime::now()
-            .duration_since(UNIX_EPOCH)
-            .unwrap_or_default()
-            .as_millis();
-        let path = self.backups.join(format!("{slot:03}-{name}-{time}.preset"));
-        write_new(&path, &preset.to_file())?;
-        Ok(path)
+        keep(
+            &self.backups,
+            &format!("{slot:03}-{}", preset.name()),
+            preset,
+        )
     }
+}
+
+/// Write a preset to a file of its own, under a name with the time in it.
+fn keep(folder: &Path, name: &str, preset: &Preset) -> Result<PathBuf> {
+    fs::create_dir_all(folder)?;
+    let name: String = name
+        .chars()
+        .map(|c| if c.is_alphanumeric() { c } else { '-' })
+        .collect();
+    let time = SystemTime::now()
+        .duration_since(UNIX_EPOCH)
+        .unwrap_or_default()
+        .as_millis();
+    let path = folder.join(format!("{name}-{time}.preset"));
+    write_new(&path, &preset.to_file())?;
+    Ok(path)
 }
 
 fn scene_name(name: &str) -> Result<&str> {

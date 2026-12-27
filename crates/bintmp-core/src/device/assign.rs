@@ -93,7 +93,7 @@ impl Pedal {
         Self::ToeSwitch,
     ];
 
-    fn wire(self) -> u32 {
+    pub(super) fn wire(self) -> u32 {
         self as u32
     }
 
