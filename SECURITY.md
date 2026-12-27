@@ -39,4 +39,5 @@ strangers with the usual care.
 ## Most worth looking at
 
 The places that parse what comes from outside: `wire.rs` and `preset.rs` in
-`crates/bintmp-core/src`, which read replies from the unit and `.preset` files.
+`crates/bintmp-core/src`, which read replies from the unit and `.preset` files, and
+`stage.rs` in `crates/bintmp/src`, which answers browsers.

@@ -6,13 +6,13 @@ On one unit with firmware 1.8.87, connected to a Mac with Apple silicon:
 
 | | Works on the unit | Only simulated so far |
 | --- | --- | --- |
-| Presets | status, list, load, read, rename, save, save over, clear, export | import, move |
-| Blocks | add, replace, remove, change settings | move, use a saved one |
+| Presets | status, list, load, read, rename, save, save over, clear, export | import, move, `check_presets`, `compare_presets`, `take_snapshot`, `restore_snapshot` |
+| Blocks | add, replace, remove, change settings | move, use a saved one, `copy_blocks` |
 | Scenes | create, load, delete, change settings in one | copy, rename, move, `edit_block_in_scene` |
 | Footswitches | assign a scene, clear | everything else they can do |
 | Pedals | | assign, clear |
-| Preset | output level, tempo | routing, `measure_loudness` |
-| The rest of the unit | everything `read_unit` reads, and the commands `assignSongPreset` and `reampModeActive` | every other command, and `load_song` |
+| Preset | output level, tempo, `measure_loudness` with the pickups | routing, `match_loudness`, `record_guitar`, and measuring with a recording or stored presets |
+| The rest of the unit | everything `read_unit` reads, and the commands `assignSongPreset` and `reampModeActive` | every other command, `load_song`, `gig_sheet` and `bintmp stage` |
 | Controls | | everything `use_control` does |
 
 The simulator behaves the way

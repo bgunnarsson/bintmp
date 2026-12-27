@@ -44,7 +44,9 @@ Linux and Windows, and [not on a Mac](docs/ci.md).
 | `guitars.rs` | The guitars someone has recorded |
 
 `crates/bintmp` is the MCP server: `server.rs` has the tools and `main.rs` the
-command line.
+command line. `check.rs` looks for mistakes in presets, `notes.rs` keeps what the
+user notes about them, `sheet.rs` writes the gig sheet, and `stage.rs` serves the
+page for a screen on stage.
 
 ## Changing how it talks to the unit
 

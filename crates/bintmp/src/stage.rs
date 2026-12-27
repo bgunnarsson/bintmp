@@ -246,6 +246,7 @@ mod tests {
     use super::*;
     use bintmp_core::{message::Bank, session::Location, sim::Simulator};
     use serde_json::Map;
+    use std::fs;
 
     fn fields(values: Value) -> Map<String, Value> {
         values.as_object().unwrap().clone()
@@ -319,6 +320,7 @@ mod tests {
         };
         stage.device.run(move |u| u.load(alone, true)).unwrap();
         assert!(again(&stage)["song"].is_null());
+        fs::remove_dir_all(stage.notes.parent().unwrap()).unwrap();
     }
 
     #[test]
