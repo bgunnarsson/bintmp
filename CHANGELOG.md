@@ -20,6 +20,8 @@ how a tool is called.
   their footswitches and pedals.
 - `gig_sheet` writes a page to print for a setlist, with the presets of each song and what
   the footswitches do. `save_preset_notes` adds the guitar, tuning and pickup.
+- `bintmp stage` shows the song, the scene, the tuning, the footswitches and the next song
+  on a page, for a tablet or a laptop on stage.
 - `match_loudness` brings scenes to the loudness you ask for, with the output level of
   their amps.
 

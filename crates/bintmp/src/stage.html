@@ -1,0 +1,86 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Stage</title>
+<style>
+  :root { color-scheme: dark; --lit: #ffd21f; --dim: #a3a3a3; --line: #4a4a4a; }
+  * { box-sizing: border-box; margin: 0; }
+  html, body { height: 100%; }
+  body { display: grid; grid-template-rows: auto 1fr auto auto; gap: 2.5vmin; padding: 3vmin 3.5vmin; background: #000; color: #fff; font: 600 3.2vmin/1.2 "Helvetica Neue", Helvetica, Arial, sans-serif; }
+  header { display: flex; justify-content: space-between; gap: 4vmin; min-height: 1.2em; color: var(--dim); font-size: 3.4vmin; }
+  main { align-self: center; min-width: 0; }
+  h1 { font-size: min(13vmin, 9vw); line-height: 1; overflow-wrap: anywhere; }
+  #scene { margin-top: 1.5vmin; color: var(--lit); font-size: min(9vmin, 7vw); line-height: 1.05; }
+  #gear { margin-top: 3vmin; font-size: 5vmin; }
+  #note { margin-top: 1vmin; color: var(--dim); font-size: 3.8vmin; font-weight: 400; }
+  #floor { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 1.2vmin; padding: 0; list-style: none; }
+  #floor li { display: flex; align-items: center; gap: 1.4vmin; height: 9.5vmin; padding: 0 1.6vmin; overflow: hidden; border: .4vmin solid var(--line); font-size: 3.6vmin; line-height: 1; }
+  #floor li b { color: var(--dim); font-size: 2.4vmin; font-weight: 400; }
+  #floor li.lit { border-color: var(--lit); background: var(--lit); color: #000; }
+  #floor li.lit b { color: #000; }
+  footer { min-height: 1.2em; font-size: 4.4vmin; }
+  footer span { color: var(--dim); }
+  #error:not(:empty) { position: fixed; inset: auto 0 0; padding: 2vmin 3.5vmin; background: #b3121d; font-size: 3.4vmin; }
+</style>
+</head>
+<body>
+<header><span id="where"></span><span id="unsaved"></span></header>
+<main>
+  <h1 id="title">Connecting</h1>
+  <p id="scene"></p>
+  <p id="gear"></p>
+  <p id="note"></p>
+</main>
+<ol id="floor"></ol>
+<footer id="next"></footer>
+<p id="error" role="alert"></p>
+<script>
+  const at = (id) => document.getElementById(id);
+  const say = (id, ...parts) => { at(id).textContent = parts.filter(Boolean).join(" · "); };
+  const gear = (note) => [note?.tuning, note?.guitar, note?.pickups];
+
+  function show(now) {
+    const { song, next, note, shift } = now;
+    say("title", song?.name || now.preset);
+    say("where", song && now.preset, now.slot && `Slot ${now.slot}`, song?.bpm && `${Math.round(song.bpm)} bpm`);
+    say("unsaved", now.unsaved && "Unsaved edits");
+    say("scene", now.scene || "Base");
+    say("gear", ...gear(note), shift && `Unit tunes ${Math.abs(shift)} ${shift < 0 ? "down" : "up"}`);
+    say("note", song?.notes, note.note);
+    say("next", next && next.name, ...gear(next?.note));
+    if (next) {
+      const label = document.createElement("span");
+      label.textContent = "Next  ";
+      at("next").prepend(label);
+    }
+    const page = now.switches.filter((s) => s.page === 1);
+    const rows = [[1, 2, 3, 4], [5, 6, 7, 8]].filter((row) => page.some((s) => row.includes(s.number)));
+    at("floor").replaceChildren(...rows.flat().map((number) => {
+      const press = page.find((s) => s.number === number);
+      const cell = document.createElement("li");
+      const place = document.createElement("b");
+      place.textContent = number;
+      cell.append(place, press?.label ?? "");
+      cell.classList.toggle("lit", press?.lit ?? false);
+      return cell;
+    }));
+  }
+
+  async function follow() {
+    try {
+      const now = await (await fetch("/now")).json();
+      say("error", now.error);
+      if (!now.error) {
+        show(now);
+      }
+    } catch {
+      say("error", "bintmp stage does not answer. What is shown can be old.");
+    }
+    setTimeout(follow, 1000);
+  }
+  follow();
+</script>
+</body>
+</html>

@@ -43,6 +43,8 @@ pub struct Press {
     pub label: String,
     /// The scene it loads.
     pub scene: Option<u32>,
+    /// Whether that scene plays, or the block it turns on and off is on.
+    pub lit: bool,
 }
 
 pub fn songs(unit: &mut Unit) -> Result<Vec<Value>, Error> {
@@ -59,6 +61,13 @@ pub fn setlist(unit: &mut Unit, setlist: u32) -> Result<Vec<u32>, Error> {
     )?;
     let slots = songs.iter().filter_map(|song| song["songSlot"].as_u64());
     Ok(slots.map(|slot| slot as u32).collect())
+}
+
+/// What is on the footswitches of a song that have a preset.
+pub fn song_presets(unit: &mut Unit, song: u32) -> Result<Vec<Value>, Error> {
+    let mut presets = records(unit, Area::Song, Some(song), "songPresetListResponse")?;
+    presets.retain(|preset| preset["isEmpty"] == false);
+    Ok(presets)
 }
 
 /// A setlist's place from 1 and its name, by its name or place.
@@ -99,9 +108,9 @@ pub fn of_setlist(unit: &mut Unit, at: u32, notes: &Notes) -> Result<Vec<Entry>,
     let songs = songs(unit)?;
     let mut entries = Vec::new();
     for slot in setlist(unit, at)? {
-        let presets = records(unit, Area::Song, Some(slot), "songPresetListResponse")?;
+        let presets = song_presets(unit, slot)?;
         let mut parts = Vec::new();
-        for preset in presets.iter().filter(|p| p["isEmpty"] == false) {
+        for preset in presets {
             let user = preset["userPresetSlot"].as_u64().unwrap_or_default() as u32;
             let mut part = part(unit, user, notes)?;
             let label = preset["footswitchLabel"].as_str().unwrap_or_default();
@@ -176,9 +185,25 @@ pub fn presses(preset: &Preset) -> Vec<Press> {
                 label.to_owned()
             },
             scene: scene.map(|scene| scene as u32),
+            lit: lit(preset, first),
         });
     }
     presses
+}
+
+fn lit(preset: &Preset, function: &Value) -> bool {
+    match function["func"].as_str() {
+        Some("scene") => function["sceneSlot"] == preset.scene(),
+        Some("on-off") => {
+            let node = &function["nodes"][0];
+            let blocks = preset.blocks();
+            let block = blocks
+                .iter()
+                .find(|b| node["groupId"] == *b.group && node["nodeId"] == *b.node);
+            block.is_some_and(|b| b.parameters.get("bypass") == Some(&json!(false)))
+        }
+        _ => false,
+    }
 }
 
 fn does(preset: &Preset, function: &Value) -> String {

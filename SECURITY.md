@@ -15,9 +15,15 @@ not a secret. Open an ordinary issue for it.
 - **The unit**, over USB and USB MIDI.
 - **Files.** `export_preset` writes a new file at any path you could write to,
   and never over one that exists. `import_preset` reads any path you could read,
-  and stores it on the unit only when it is a preset. Backups go to
-  `~/.local/share/bintmp`.
-- **No network.** bintmp opens no connections and collects nothing. Your MCP
+  and stores it on the unit only when it is a preset. `restore_snapshot`,
+  `compare_presets` and `copy_blocks` read presets the same way, and `gig_sheet`
+  writes a new file as an export does. Backups, snapshots, recordings and notes
+  go to `~/.local/share/bintmp`.
+- **A page, when you ask for it.** `bintmp stage` serves a page on this computer
+  only, and with `--lan` to anyone on your network, without a password. It shows
+  names of songs and presets and your notes about them, and takes no commands.
+- **Nothing else on the network.** bintmp opens no connections and collects
+  nothing. Your MCP
   client does send what the tools return, such as preset names and settings, to
   the model it uses.
 

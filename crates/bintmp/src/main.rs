@@ -4,17 +4,27 @@ mod check;
 mod notes;
 mod server;
 mod sheet;
+mod stage;
+
+use std::path::PathBuf;
 
 use anyhow::{Context, bail};
 use bintmp_core::{Device, audio::UsbAudio, message::Bank, sim::Simulator, transport::Usb};
 use rmcp::ServiceExt;
 
-use crate::server::{Folders, Server, bank_name, describe};
+use crate::{
+    server::{Folders, Server, bank_name, describe},
+    stage::Stage,
+};
 
 const USAGE: &str = "\
 bintmp              serve the Tone Master Pro over MCP on stdin and stdout
 bintmp --simulate   the same, for a unit that is not there
 bintmp check        connect, print what the unit says, and change nothing
+bintmp stage        show what the unit plays on a page, for a screen on stage
+    --lan           let other devices on the network see it, like a tablet
+    --port 8128     serve it on another port
+    --simulate      show a unit that is not there
 bintmp --version    print the version";
 
 #[tokio::main]
@@ -33,10 +43,29 @@ async fn main() -> anyhow::Result<()> {
         }
         ["--simulate"] => {
             let folders = Folders::new(&data, true);
-            let simulator = Simulator::default();
-            let audio = simulator.audio();
-            let device = Device::new(move || simulator.connect(), audio, folders.backups.clone());
-            Server::new(device, folders, true)
+            Server::new(simulated(folders.backups.clone()), folders, true)
+        }
+        ["stage", ref options @ ..] => {
+            let (mut lan, mut port, mut simulate) = (false, stage::PORT, false);
+            let mut options = options.iter();
+            while let Some(option) = options.next() {
+                match *option {
+                    "--lan" => lan = true,
+                    "--simulate" => simulate = true,
+                    "--port" => {
+                        let given = options.next().and_then(|port| port.parse().ok());
+                        port = given.context("--port takes a number up to 65535.")?;
+                    }
+                    _ => bail!("{USAGE}"),
+                }
+            }
+            let folders = Folders::new(&data, simulate);
+            let device = if simulate {
+                simulated(folders.backups)
+            } else {
+                usb(folders.backups)
+            };
+            return Stage::new(device, folders.notes).serve(lan, port);
         }
         ["check"] => return check(&usb(data.join("backups"))),
         ["--help" | "-h"] => {
@@ -55,6 +84,12 @@ async fn main() -> anyhow::Result<()> {
         .waiting()
         .await?;
     Ok(())
+}
+
+fn simulated(backups: PathBuf) -> Device {
+    let simulator = Simulator::default();
+    let audio = simulator.audio();
+    Device::new(move || simulator.connect(), audio, backups)
 }
 
 fn check(device: &Device) -> anyhow::Result<()> {

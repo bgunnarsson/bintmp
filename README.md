@@ -121,6 +121,19 @@ No unit at hand? [Try it with a simulated one](docs/clients.md#without-a-unit).
 
 [Tools](docs/tools.md) describes each one.
 
+### On stage
+
+`bintmp stage` shows the song, the scene, the tuning, the footswitches and the
+next song in a browser. It follows what you do on the unit, and changes nothing.
+With `--lan`, a tablet on the same network can open it too:
+
+```sh
+~/bintmp/bintmp stage --lan
+```
+
+It needs the unit to itself while the page is open, so your client cannot use
+bintmp at the same time. The guitar and tuning come from `save_preset_notes`.
+
 ## What it cannot do
 
 - **Hear.** It can measure how loud a scene is, and otherwise knows only the settings
