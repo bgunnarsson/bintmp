@@ -4,7 +4,10 @@ What someone using bintmp would notice, newest first. Versions follow
 [semantic versioning](https://semver.org): before 1.0, a minor version can change
 how a tool is called.
 
-## Unreleased
+## 0.3.0 (2026-12-27)
+
+What is new here has only been tried with the simulated unit so far. Back up the unit with
+Pro Control before you use it on yours.
 
 - `record_guitar` records your own guitar before the preset, and `measure_loudness` plays
   it instead of the recording bintmp comes with when `guitar` names it. `list_guitars`
