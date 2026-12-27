@@ -1,6 +1,6 @@
 # Tools
 
-The 41 tools bintmp serves, as an MCP client sees them. You do not call these
+The 42 tools bintmp serves, as an MCP client sees them. You do not call these
 yourself: you say what you want, and the client picks. This is for knowing what
 it can do, and for reading what it did.
 
@@ -15,6 +15,7 @@ once.
 | `status` | Whether the unit is connected, its firmware, the preset playing, and whether it has unsaved edits | |
 | `list_presets` | The presets in a bank, with their slots, and the first empty slot | `bank` (`user` or `factory`), `query` |
 | `get_preset` | A preset's blocks in signal order, every setting, its scenes, footswitches, expression, level, tempo and processing | `slot`, or none for the one playing; `raw` for the unit's own JSON |
+| `check_presets` | Look for mistakes in stored presets, without loading them | `slots`, or none for all |
 | `list_models` | Amps, cabinets, pedals and effects, by name, the gear they are modelled on, category or type | `query` |
 | `list_backups` | The backups bintmp has kept, newest first | |
 | `measure_loudness` | How loud each scene of the preset playing now is, by playing a recorded guitar through it over USB | `scenes`, or none for all; `slots` for stored presets; `guitar`, or `pickups` (`single_coil` or `humbucker`); `quieter_db` |
@@ -23,6 +24,15 @@ once.
 
 `get_preset` gives each block an address such as `G1/ACD_TubeScreamer`: the
 signal path, then the block. The editing tools take that address.
+
+`check_presets` reads settings and hears nothing. It finds:
+
+- footswitches and pedals for a block or a scene that is not in the preset
+- a combo or half stack that plays into another cabinet, and an amp head without one
+- a noise gate with its threshold at -50 dB or higher
+- scenes that no footswitch loads, or that sound the same as the base scene
+- a footswitch that loads the base scene
+- more blocks than the unit has processing for
 
 An edit, and a change of scene, answers with what is no longer as it was: new blocks
 with their settings, settings that differ, and the footswitches and pedals that changed.

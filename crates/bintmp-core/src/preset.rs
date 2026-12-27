@@ -221,9 +221,26 @@ impl Preset {
         }
     }
 
+    /// Every block as it is set in a scene. Only for a preset that is stored, or that plays
+    /// its base scene: in another one, the settings of that scene cover those of the base.
+    pub fn blocks_in(&self, scene: u32) -> Vec<Block> {
+        let mut blocks = self.blocks();
+        for block in &mut blocks {
+            if let Some(own) = self.entry_in(scene, block) {
+                block.parameters.extend(own.clone());
+            }
+        }
+        blocks
+    }
+
     /// What the scene being played keeps of its own for a block.
     pub fn scene_entry(&self, block: &Block) -> Option<&Map<String, Value>> {
-        let scene = self.scene_list().get(self.scene() as usize)?;
+        self.entry_in(self.scene(), block)
+    }
+
+    /// What a scene keeps of its own for a block.
+    pub fn entry_in(&self, scene: u32, block: &Block) -> Option<&Map<String, Value>> {
+        let scene = self.scene_list().get(scene as usize)?;
         ["guitarNodes", "micNodes"].iter().find_map(|part| {
             scene[part][&block.group][&block.node]["dspUnitParameters"].as_object()
         })

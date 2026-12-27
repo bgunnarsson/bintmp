@@ -100,7 +100,7 @@ fn every_tool_gives_all_four_hints() {
     let mut client = Client::new("tools");
     let tools = client.request("tools/list", json!({}))["tools"].clone();
     let tools = tools.as_array().unwrap();
-    assert_eq!(tools.len(), 41);
+    assert_eq!(tools.len(), 42);
     let reference = include_str!("../../../docs/tools.md");
     let mut idempotent = Vec::new();
     for tool in tools {
@@ -129,6 +129,7 @@ fn every_tool_gives_all_four_hints() {
     assert_eq!(
         idempotent,
         [
+            "check_presets",
             "edit_block_in_scene",
             "find_commands",
             "get_preset",
@@ -278,6 +279,24 @@ fn scenes_are_compared_by_loudness() {
     let all = client.json("measure_loudness", json!({ "pickups": "humbucker" }));
     assert_eq!(all["loudness"].as_array().unwrap().len(), 5);
     assert_eq!(all["loudness"][0]["scene"], "base");
+}
+
+#[test]
+fn stored_presets_are_checked() {
+    let mut client = Client::new("check");
+    client
+        .call("remove_block", json!({ "block": "G1/ACD_TubeScreamer" }))
+        .unwrap();
+    let save = json!({ "slot": 1, "replaces": "E2E Rig" });
+    client.call("save_preset", save).unwrap();
+    let checked = client.json("check_presets", json!({}));
+    let first = &checked["presets"][0];
+    assert_eq!(first["name"], "E2E Rig");
+    assert_eq!(first["findings"][0]["kind"], "problem");
+    assert_eq!(first["findings"][0]["block"], "G1/ACD_TubeScreamer");
+    let one = client.json("check_presets", json!({ "slots": [2] }));
+    let listed = ["presets", "nothing_found"].map(|k| one[k].as_array().unwrap().len());
+    assert_eq!(listed.iter().sum::<usize>(), 1);
 }
 
 #[test]

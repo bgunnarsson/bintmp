@@ -11,6 +11,8 @@ how a tool is called.
   lists them.
 - `measure_loudness` takes `quieter_db`, to try a preset with a weaker guitar, and
   `slots`, to measure stored presets one after another.
+- `check_presets` looks for mistakes in stored presets, such as a combo amp that plays into
+  another cabinet, or a footswitch for a block that is gone.
 - `match_loudness` brings scenes to the loudness you ask for, with the output level of
   their amps.
 

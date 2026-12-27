@@ -1,5 +1,6 @@
 //! `bintmp` serves the Tone Master Pro over MCP on stdin and stdout.
 
+mod check;
 mod server;
 
 use anyhow::{Context, bail};

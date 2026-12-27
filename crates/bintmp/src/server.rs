@@ -6,6 +6,7 @@ use std::{
     sync::Arc,
 };
 
+use crate::check::check;
 use bintmp_core::{
     Device, Error,
     audio::RATE,
@@ -112,6 +113,12 @@ struct GetPreset {
     /// Give the whole preset as the unit's own JSON: footswitches, expression, routing and all.
     #[serde(default)]
     raw: bool,
+}
+
+#[derive(Deserialize, schemars::JsonSchema)]
+struct CheckPresets {
+    /// User slots to check. Leave out for every preset in the user bank.
+    slots: Option<Vec<u32>>,
 }
 
 #[derive(Deserialize, schemars::JsonSchema)]
@@ -887,6 +894,46 @@ impl Server {
             } else {
                 describe(&preset)
             })
+        })
+        .await
+    }
+
+    #[tool(
+        description = "Look for mistakes in stored user presets, from their settings alone: noise gates that cut off chords, sound going through two cabinets, amp heads without one, footswitches for blocks or scenes that are gone, scenes no footswitch loads or that sound like the base scene. Loads and changes nothing. What is worth a look can be meant that way, so ask before fixing it.",
+        annotations(
+            title = "Check presets",
+            read_only_hint = true,
+            destructive_hint = false,
+            idempotent_hint = true,
+            open_world_hint = false
+        )
+    )]
+    async fn check_presets(
+        &self,
+        Parameters(CheckPresets { slots }): Parameters<CheckPresets>,
+    ) -> Reply {
+        self.run(move |unit| {
+            let slots = match slots {
+                Some(slots) => slots,
+                None => (1..)
+                    .zip(unit.list(Bank::User)?)
+                    .filter(|(_, name)| !is_empty(name))
+                    .map(|(slot, _)| slot)
+                    .collect(),
+            };
+            let (mut found, mut fine) = (Vec::new(), Vec::new());
+            for slot in slots {
+                let preset = unit.stored(slot)?;
+                let findings = check(&preset);
+                let mut listed = json!({ "slot": slot, "name": preset.name() });
+                if findings.is_empty() {
+                    fine.push(listed);
+                } else {
+                    listed["findings"] = json!(findings);
+                    found.push(listed);
+                }
+            }
+            Ok(json!({ "presets": found, "nothing_found": fine }).to_string())
         })
         .await
     }
@@ -1984,7 +2031,7 @@ fn listing(block: &Block) -> Value {
     })
 }
 
-fn address(block: &Block) -> String {
+pub fn address(block: &Block) -> String {
     format!("{}/{}", block.group, block.node)
 }
 
@@ -2082,7 +2129,7 @@ fn changes(before: &Preset, after: &Preset) -> Value {
 }
 
 /// What footswitches and pedals still do to blocks that are not in the preset anymore.
-fn without_block(preset: &Preset) -> Vec<Value> {
+pub fn without_block(preset: &Preset) -> Vec<Value> {
     let blocks = preset.blocks();
     let missing = |functions: Vec<&Value>, at: Value| -> Vec<Value> {
         let numbered = functions.into_iter().zip(1..);
